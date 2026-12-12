@@ -8,13 +8,25 @@
 
 ---
 
+## Working Through the Plan
+
+Work on one numbered subtask at a time. Before starting it, confirm the scope with the user if a requirement, product decision, or implementation choice is unclear. Record the answer here before doing work that depends on it.
+
+- Start with the first open subtask in the current module. Follow the explicit order in the module where provided.
+- Verify the subtask against its checklist. Record the result, check off verified items, and report the next subtask before starting it. Leave unfinished and unverified items open.
+- Finish the module's completion check in the [implementation order](#recommended-implementation-order) before moving on, unless the user approves a change in order.
+
+**Current module:** 2, Database & Backend Setup. SQLite is approved for the pilot. Task 2.1 is complete. Start with [2.2, Set Up Express Server](#22-set-up-express-server) and align the environment template and variable loading with the SQLite setup.
+
+---
+
 ## Module Overview
 
 | # | Module | Priority | Est. Hours | Status | Dependencies |
 |---|--------|----------|------------|--------|--------------|
 | 1 | Frontend Setup | High | 16 | Done | None |
-| 2 | Database & Backend Setup | High | 24 | Todo | None |
-| 3 | Authentication | High | 40 | Todo | Database & Backend Setup, Frontend Setup |
+| 2 | Database & Backend Setup | High | 24 | In progress | None |
+| 3 | Authentication | High | 40 | Partial implementation | Database & Backend Setup, Frontend Setup |
 | 4 | User Profile | High | 32 | Todo | Authentication |
 | 5 | Listings (CRUD) | High | 48 | Todo | User Profile |
 | 6 | Search & Filters | High | 40 | Todo | Listings |
@@ -43,89 +55,82 @@
 
 #### 1.2 Install & Configure TailwindCSS
 - [x] Install TailwindCSS and dependencies
-- [x] Configure tailwind.config.js with design tokens
+- [x] Configure `tailwind.config.ts` with design tokens
 - [x] Set up CSS custom properties (colors, spacing, etc.)
 - [x] Create base styles file
 - **Est. Hours:** 3 | **Priority:** High | **Dependencies:** 1.1
 
 #### 1.3 Set Up Project Structure
 - [x] Create folder structure: src/{components, pages, hooks, services, utils, styles}
-- [x] Set up App.jsx and main.jsx entry point
+- [x] Set up `App.tsx` and `main.tsx` entry points
 - [x] Create basic page components (HomePage, AuthPage, etc.)
 - **Est. Hours:** 3 | **Priority:** High | **Dependencies:** 1.2
 
 #### 1.4 Install & Configure HTTP Client & Socket.io
 - [x] Install Axios for API calls
 - [x] Install Socket.io client for real-time chat
-- [x] Create API service wrapper (api.js)
-- [x] Create Socket.io service wrapper (socket.js)
+- [x] Create API service wrapper (`api.ts`)
+- [x] Create Socket.io service wrapper (`socket.ts`)
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 1.3
 
 #### 1.5 Set Up Routing
 - [x] Install React Router
 - [x] Create route structure (home, auth, listings, chat, profile)
-- [x] Set up protected routes (authentication required)
-- [x] Create route guards for conditional redirects
+- [x] Add a route guard and use it on the feed. Full auth enforcement is tracked in 3.8.
 - **Est. Hours:** 3 | **Priority:** High | **Dependencies:** 1.4
 
 ---
 
 ## 2. Database & Backend Setup
 
-**Module Goal:** Set up PostgreSQL database, Express server, and project structure  
+**Module Goal:** Verify the Express server and prepare its SQLite database for the pilot.
+
 **Priority:** High  
 **Estimated Hours:** 24  
-**Status:** Todo  
+**Status:** In progress
+
 **Dependencies:** None
 
 ### Sub-tasks
 
 #### 2.1 Initialize Node.js Project & Install Dependencies
-- [ ] Create Node.js project with npm init
-- [ ] Install Express.js, dotenv, cors, helmet
-- [ ] Install PostgreSQL client (pg or sequelize)
-- [ ] Install Socket.io for real-time features
-- [ ] Create package.json scripts (dev, build, start)
+- [x] Create the TypeScript server workspace
+- [x] Install Express, dotenv, CORS, and Helmet
+- [x] Verify the installed Node runtime can open and query SQLite through `node:sqlite`
+- [x] Install Socket.IO for real-time features
+- [x] Create package scripts for development, build, and start
 - **Est. Hours:** 3 | **Priority:** High | **Dependencies:** None
 
 #### 2.2 Set Up Express Server
-- [ ] Create Express app (app.js)
-- [ ] Configure middleware (CORS, helmet, body-parser)
-- [ ] Set up error handling middleware
-- [ ] Create server.js with Socket.io initialization
-- [ ] Configure environment variables (.env)
+- [x] Create the Express app and initialize Socket.IO in `server/src/index.ts`
+- [x] Configure CORS, Helmet, JSON parsing, and error handling
+- [ ] Replace the PostgreSQL variables in `.env.example` with the SQLite `DB_PATH` setting, then verify that the documented startup command loads it
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 2.1
 
-#### 2.3 Set Up PostgreSQL Database
-- [ ] Install PostgreSQL locally (or use cloud DB)
-- [ ] Create database for Mandi
-- [ ] Set up database connection pooling
-- [ ] Create connection config file (database.js)
-- [ ] Test database connectivity
-- **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 2.1
+#### 2.3 Set Up SQLite Database
+- [x] Open SQLite using `DB_PATH` in `server/src/config/db.ts` and enable WAL and foreign keys
+- [ ] Verify the server creates a fresh database at the configured path, writes data, and reads it after restart. Use a temporary database for the check.
+- **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 2.2
 
-#### 2.4 Create Database Schema
-- [ ] Create users table with all columns
-- [ ] Create otp_verifications table
-- [ ] Create listings table
-- [ ] Create conversations table
-- [ ] Create messages table
-- [ ] Add indexes on frequently queried columns
-- [ ] Create migrations file (optional but recommended)
+#### 2.4 Verify Database Schema
+- [x] Define users, OTP verifications, listings, comments, interests, conversations, messages, and notifications in the SQLite schema
+- [x] Define indexes for common lookups
+- [ ] Verify tables, constraints, and indexes on a fresh database
+- [ ] Document how to apply future schema changes to existing pilot data
 - **Est. Hours:** 6 | **Priority:** High | **Dependencies:** 2.3
 
 #### 2.5 Set Up Project Structure
 - [ ] Create folder structure: src/{routes, controllers, models, middleware, services, socket, config}
 - [ ] Create base model/database connection class
-- [ ] Set up logging/debugging configuration
-- [ ] Create .gitignore and README for backend
+- [x] Configure HTTP request logging
+- [ ] Ignore SQLite database, WAL, and SHM files in `server/.gitignore` and document the backend setup
 - **Est. Hours:** 3 | **Priority:** High | **Dependencies:** 2.2
 
 #### 2.6 Set Up Development Environment
-- [ ] Configure nodemon for auto-restart
-- [ ] Set up development server (localhost:5000)
-- [ ] Test basic Express endpoints (GET /health)
-- [ ] Configure CORS for frontend (localhost:3000)
+- [x] Configure `tsx watch` and the default backend port `5000`
+- [ ] Verify `GET /api/health` against the target database setup. The SQLite baseline passed a local smoke test.
+- [ ] Verify CORS from the actual Vite origin and document both service URLs
+- [ ] Add a working seed command and verify the setup from a fresh checkout
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 2.2, 2.3
 
 ---
@@ -135,8 +140,11 @@
 **Module Goal:** Implement phone OTP, email OTP, and email/password authentication  
 **Priority:** High  
 **Estimated Hours:** 40  
-**Status:** Todo  
+**Status:** Partial implementation
+
 **Dependencies:** Database & Backend Setup (2), Frontend Setup (1)
+
+The backend has password registration and login, JWT handling, and development OTP endpoints. The browser still signs in with mock data. After Module 2, work through 3.4, 3.5, 3.1, 3.2, 3.3, 3.6, 3.7, then 3.8.
 
 ### Sub-tasks
 
@@ -145,7 +153,7 @@
 - [ ] Set up SMS service (Twilio or similar for phone OTP)
 - [ ] Set up Email service (Nodemailer or SendGrid for email OTP)
 - [ ] Create OTP generation & expiration logic (6-digit code, 5-min expiry)
-- [ ] Create OTP validation with rate limiting (max 3 attempts)
+- [ ] Verify the three-attempt limit, fix the one-hour resend limit, and restrict console OTP output to development
 - **Est. Hours:** 6 | **Priority:** High | **Dependencies:** 2.1, 2.3
 
 #### 3.2 Backend - Phone OTP Endpoints
@@ -170,13 +178,14 @@
 - [ ] Add password strength validation
 - [ ] Create JWT token generation & refresh logic
 - [ ] POST /auth/logout - Invalidate token
-- **Est. Hours:** 6 | **Priority:** High | **Dependencies:** 3.1, 2.4
+- **Est. Hours:** 6 | **Priority:** High | **Dependencies:** 2.4
 
 #### 3.5 Backend - JWT & Auth Middleware
 - [ ] Create JWT service (generate, verify, decode)
 - [ ] Create authentication middleware (verify JWT)
 - [ ] Create token refresh endpoint (POST /auth/refresh)
 - [ ] Add token expiration logic (24 hours)
+- [ ] Require an explicit JWT secret in production
 - [ ] Test JWT verification on protected routes
 - **Est. Hours:** 5 | **Priority:** High | **Dependencies:** 3.4
 
@@ -199,7 +208,7 @@
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 3.6, 1.4
 
 #### 3.8 Frontend - Protected Routes & Auth Guards
-- [ ] Create ProtectedRoute component
+- [x] Create `ProtectedRoute` component
 - [ ] Implement route guards (redirect to login if not authenticated)
 - [ ] Test authentication flow end-to-end
 - [ ] Handle edge cases (session expiry, invalid token)
@@ -416,7 +425,7 @@
 
 #### 6.4 Backend - Search Endpoint
 - [ ] GET /api/listings/search?q=tomato - Text search by title/description
-- [ ] Implement full-text search (optional: use PostgreSQL full-text search)
+- [ ] Evaluate SQLite full-text search if the pilot needs it
 - [ ] Add search term validation
 - [ ] Return paginated results
 - **Est. Hours:** 3 | **Priority:** Medium | **Dependencies:** 6.1
@@ -505,7 +514,7 @@
 - [ ] Create notification when comment posted on seller's listing
 - [ ] Create notification when comment replied to
 - [ ] Store notifications in database
-- [ ] Retrieve notifications via API
+- [ ] Verify comment notifications are saved for the intended recipients. The user-facing API is tracked in 9.2.
 - **Est. Hours:** 4 | **Priority:** Medium | **Dependencies:** 7.2
 
 #### 7.4 Frontend - Comments Section Component
@@ -573,6 +582,8 @@
 **Estimated Hours:** 60  
 **Status:** Todo  
 **Dependencies:** User Profile (4), Listings (5)
+
+Complete conversation history (8.15) after the conversation endpoints (8.2), so the frontend chat pages can use it when they are connected.
 
 ### Sub-tasks
 
@@ -796,66 +807,42 @@
 
 ---
 
-## Summary Table
-
-| Module # | Module Name | Priority | Est. Hrs | Status | Complete? |
-|----------|-------------|----------|----------|--------|-----------|
-| 1 | Frontend Setup | High | 16 | Todo | ☐ |
-| 2 | Database & Backend Setup | High | 24 | Todo | ☐ |
-| 3 | Authentication | High | 40 | Todo | ☐ |
-| 4 | User Profile | High | 32 | Todo | ☐ |
-| 5 | Listings (CRUD) | High | 48 | Todo | ☐ |
-| 6 | Search & Filters | High | 40 | Todo | ☐ |
-| 7 | Comments System | Medium | 36 | Todo | ☐ |
-| 8 | Direct Chat | Medium | 60 | Todo | ☐ |
-| 9 | Notifications | Medium | 24 | Todo | ☐ |
-| | **TOTAL** | | **320** | | |
-
----
-
 ## Recommended Implementation Order
 
-1. **Phase 1 - Foundation (Weeks 1-2):**
-   - Module 1: Frontend Setup
-   - Module 2: Database & Backend Setup
+| Order | Work | Completion check |
+|---|---|---|
+| 1 | [Module 2 · Database & Backend Setup](#2-database--backend-setup) | From a fresh checkout, follow the setup docs, seed the approved database, start both workspaces, and verify `/api/health` and frontend CORS. |
+| 2 | [Module 3 · Authentication](#3-authentication) | Register and sign in with email/password, verify phone and email OTP delivery, and check that invalid or expired sessions cannot access protected pages or APIs. |
+| 3 | [Module 4 · User Profile](#4-user-profile) | A new account can complete its profile, edit it, and see saved changes after reloading. Posting requires a completed profile. |
+| 4 | [Module 5 · Listings](#5-listings-crud) | Publish a buy and a sell listing. Confirm a second browser can see them and only the owner can edit, mark sold, or delete them. Verify expiry. |
+| 5 | [Module 6 · Search & Filters](#6-search--filters) | Find stored listings using keyword, category, type, price, and radius filters. Verify distance sorting with known locations. |
+| 6 | [Module 7 · Comments & Interested](#7-comments-system) | Two accounts can post questions, reply, and toggle interest. Updates persist after reload, and delete permissions are enforced. |
+| 7 | [Module 8 · Direct Chat](#8-direct-chat) | Buyer and seller can exchange listing-linked messages across two sessions, see receipts, and reload history. Only conversation members can access it. |
+| 8 | [Module 9 · Notifications](#9-notifications) | Listing expiry, comments, interests, and messages generate notifications for the intended recipient. Read state persists after reload. |
+| 9 | [Pilot readiness](#pilot-readiness) | Verify the full marketplace flow on the deployed app before inviting users. |
 
-2. **Phase 2 - Core Features (Weeks 3-5):**
-   - Module 3: Authentication
-   - Module 4: User Profile
-   - Module 5: Listings (CRUD)
+### Pilot Readiness
 
-3. **Phase 3 - Discovery (Week 6):**
-   - Module 6: Search & Filters
-
-4. **Phase 4 - Community Features (Weeks 7-9):**
-   - Module 7: Comments System
-   - Module 8: Direct Chat
-   - Module 9: Notifications
-
-5. **Phase 5 - Testing & Deployment (Week 10+):**
-   - End-to-end testing
-   - Bug fixes
-   - Deployment setup
+- [ ] Run automated checks for auth, listing ownership, search, and the two-user listing flow.
+- [ ] Test sign-in, posting, search, and contact on a low-end Android device with a slow connection. Verify the Hindi and English paths.
+- [ ] Configure the production environment, backups, and a restore procedure. Verify health checks and OTP delivery after deployment.
+- [ ] Confirm the pilot village cluster and launch scope with the user, then run the pilot.
 
 ---
 
 ## Time Estimates
 
-- **Total MVP Hours:** ~320 hours
-- **Assuming 8 hrs/day:** ~40 days (8 weeks)
-- **With 2 developers:** ~4 weeks
-- **Buffer (20%):** +6-8 weeks (realistic)
+The original estimate was about 320 hours for all nine modules. Use the individual subtask estimates as a starting point and revise them as work is verified.
 
 ---
 
 ## Progress Tracking
 
-Update status to "Done" when tasks are completed. Use this format:
+Use standard Markdown checkboxes for verified completion. Track each module's current status in the overview and record open questions beside the affected task.
 
 ```
 - [x] Task completed
-- [ ] Task not started
-- [-] Task in progress
+- [ ] Task open
 ```
 
 Good luck with Mandi! 🚀

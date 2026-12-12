@@ -9,13 +9,13 @@
 ## 1. Project Snapshot
 
 - **Project:** Mandi — hyperlocal rural marketplace (buy/sell within village clusters ≤ 10 km)
-- **Today:** TypeScript + React (client) / TypeScript + Node + Express (server — not started yet)
+- **Today:** TypeScript + React prototype and a committed TypeScript + Express backend foundation. The local backend currently uses SQLite.
 - **Client is fully TypeScript** (migration verified 2026-10-18: `tsc --noEmit` clean, vite build green)
 - **Repo layout:**
   ```
   mandi/
   ├── client/        # React + Vite + TS frontend (UI complete on mock data)
-  ├── server/        # EMPTY — TS Express backend to be built (Module 2)
+  ├── server/        # TypeScript Express API with a local SQLite schema
   ├── docs/          # PRD.md, ARCHITECTURE.md, DESIGN.md, WORKFLOW.md, tasks.md,
   │                  # MEMORY.md (this file), RULES.md
   ├── README.md, .env.example, package.json (workspaces: client, server)
@@ -28,8 +28,8 @@
 |-------|--------|
 | Language | **TypeScript everywhere** (decision 2026-10-17, migrated from JS) |
 | Frontend | React 19 + Vite 8 + react-router-dom v7 + TailwindCSS v4 (@tailwindcss/postcss), axios, socket.io-client, oxlint for lint |
-| Backend | Node 18+ / Express + TypeScript, Socket.io, JWT (jsonwebtoken), bcrypt, pg (Postgres), nodemon/tsx for dev |
-| Database | PostgreSQL (schema in docs/ARCHITECTURE.md) |
+| Backend | Node.js with `node:sqlite` (verified on Node 24), Express + TypeScript, Socket.IO, JWT, bcryptjs, tsx for development |
+| Database | SQLite for the pilot. Revisit PostgreSQL after the pilot. |
 | Auth | Phone OTP (Twilio) + Email OTP (Nodemailer) + email/password; JWT 24h |
 
 ## 3. Decision Log
@@ -41,12 +41,14 @@
 | 2026-10-17 | All planning docs moved into `docs/` (PRD, ARCHITECTURE, DESIGN, WORKFLOW, tasks) | Single docs home |
 | 2026-10-17 | MVP runs entirely on mock data + localStorage until backend exists | UI-first development |
 | 2026-10-17 | `MEMORY.md` + `RULES.md` serve AI coding assistants | Consistent agent behavior |
+| 2026-12-12 | User approved SQLite for the pilot | Continue with the existing SQLite backend and revisit PostgreSQL after the pilot |
 
 ## 4. Current State (what works)
 
 - Frontend UI complete against mock data (`client/src/data/mockData.ts`) — no real API calls yet.
 - Pages: Home feed (filters, search, sort), Listing detail (gallery, comments w/ mock replies, seller card), Create listing (mock save → localStorage), Chat (mock auto-reply), Profile, Auth (mock: any 6-digit OTP; email login demo accounts).
 - Auth hook `useAuth()` stores token+user in localStorage for all mock flows.
+- The local API has health, registration, password login, current user, refresh, development OTP, image upload, and user-listings routes. The client still uses mock flows.
 - Mock storage keys: `mandi_mock_listings`, `mandi_mock_comments`, plus `token` / `user`.
 - **All source is TS/TSX** — 22 files migrated, shared types in `client/src/types/index.ts`.
 - Tailwind v4 wired via `@config "../tailwind.config.ts"` in `src/index.css` (custom tokens verified generating in build output).
@@ -57,8 +59,8 @@
 | # | Module | Status |
 |---|--------|--------|
 | 1 | Frontend setup (now TS) | ✅ Done |
-| 2 | DB & Backend setup (TS Express + Postgres) | ⬜ **Next up** |
-| 3 | Auth (OTP + JWT) | ⬜ Todo |
+| 2 | DB & Backend setup | **In progress** |
+| 3 | Auth (OTP + JWT) | Partial backend implementation |
 | 4 | User Profile | ⬜ Todo |
 | 5 | Listings CRUD | ⬜ Todo |
 | 6 | Search & Filters | ⬜ Todo |
@@ -71,17 +73,15 @@
 - **Tailwind v4** — theme tokens are defined in `client/tailwind.config.ts` (full *replace*, not extend — add every used shade explicitly) and loaded via `@config` in `src/index.css`. Custom classes used: `xs:` breakpoint, `aspect-16/10`, `line-clamp-2`, `shadow-xs/xl`, colors: primary/dark/success…
 - **oxlint (not ESLint)** is the linter: `npm run lint --workspace=client`. 3 pre-existing purity warnings (Date.now in render/effect) are known and tolerated.
 - Typecheck: `npm run typecheck --workspace=client` (`tsc --noEmit`, strict mode).
-- No tests exist yet — root `test` scripts reference server too; add as modules are built.
-- Root package.json workspaces expect `server` to have its own package.json — create it in Module 2.
+- The client has no test script and the server test script is a placeholder. Add checks alongside the modules they cover.
 - `.env.example` at root covers both server + client env vars; client reads `VITE_API_URL` / `VITE_SOCKET_URL`.
 - A previous session had *claimed* the TS migration in this file while all sources were still JSX — always verify claims against the filesystem.
 
 ## 7. Next Steps (in order)
 
-1. **Module 2 — Server setup:** `server/` TS Express app, tsconfig, pg pool, schema SQL (from docs/ARCHITECTURE.md), `/health` endpoint, dotenv, helmet, cors.
-2. Module 3 — Auth backend + wire mock auth UI to real endpoints.
-3. Then follow `docs/tasks.md` phase order (Profile → Listings → Search → Comments → Chat → Notifications).
-4. Replace mock data/services with real API services once corresponding endpoints exist.
+1. **Module 2 — Database and backend setup:** SQLite is approved for the pilot. Resume at task 2.2 in `docs/tasks.md` to align the environment template and verify that local startup loads `DB_PATH`.
+2. Work through one subtask at a time. Ask the user about unclear requirements or implementation choices before starting work that depends on the answer. Record verification and update progress after each subtask.
+3. Follow the module sequence in `docs/tasks.md` (Auth → Profile → Listings → Search → Comments → Chat → Notifications → pilot readiness).
 
 ## 8. Session Log
 
@@ -94,4 +94,4 @@
 
 ---
 
-*Last updated: 2026-10-18 — TS migration completed & verified; RULES.md added.*
+*Last updated: 2026-12-12 — recorded the SQLite pilot decision and updated the next task.*

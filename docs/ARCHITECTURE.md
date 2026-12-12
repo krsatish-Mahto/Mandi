@@ -62,7 +62,20 @@ Mandi is a hyperlocal marketplace platform that connects buyers and sellers with
 
 ---
 
-## Database Schema
+## Pilot SQLite Schema and Migrations
+
+The pilot uses the SQLite schema in [`server/src/config/db.ts`](../server/src/config/db.ts). Startup creates missing tables and indexes. Changes to a table definition require a migration for databases that already have that table.
+
+### Applying a future schema change
+
+1. Commit a numbered migration with the schema change. Treat the current schema as version `0`. Read `PRAGMA user_version` before applying a migration and require the expected starting version. Apply migrations in order. [SQLite user version](https://sqlite.org/pragma.html#pragma_user_version)
+2. Stop the API and any other writers before the pilot upgrade. Confirm the target file from `DB_PATH` and use `VACUUM INTO` with a new filename to take a pre-upgrade snapshot. Keep that snapshot intact and rehearse the migration on a separate copy containing pilot data. Also verify that a newly created database reaches the same schema. [SQLite snapshots](https://sqlite.org/lang_vacuum.html#vacuum_with_an_into_clause)
+3. Use `BEGIN IMMEDIATE` for the migration transaction. Use SQLite's documented table rebuild procedure for changes that require it, including recreating affected indexes, triggers, and views. Check that `PRAGMA foreign_key_check` returns zero rows, `PRAGMA integrity_check` returns `ok`, and the expected data is present. Roll back on failure. On success, set the new `PRAGMA user_version` in the same transaction and commit. [SQLite table rebuild procedure](https://sqlite.org/lang_altertable.html#making_other_kinds_of_table_schema_changes) · [SQLite integrity checks](https://sqlite.org/pragma.html#pragma_integrity_check)
+4. Run the rehearsed migration against the pilot database, then verify the API and affected workflows before reopening access. If verification fails after commit, stop the API and restart the previous release against a working copy of the pre-upgrade snapshot by setting `DB_PATH` to that copy. Keep the failed database for diagnosis.
+
+## Original Database Design Sketches
+
+The SQL sketches below describe the original design. Use the SQLite source above for the implemented pilot schema.
 
 ### 1. Users Table
 

@@ -16,7 +16,7 @@ Work on one numbered subtask at a time. Before starting it, confirm the scope wi
 - Verify the subtask against its checklist. Record the result, check off verified items, and report the next subtask before starting it. Leave unfinished and unverified items open.
 - Finish the module's completion check in the [implementation order](#recommended-implementation-order) before moving on, unless the user approves a change in order.
 
-**Current module:** 2, Database & Backend Setup. SQLite is approved for the pilot. Task 2.1 is complete. Start with [2.2, Set Up Express Server](#22-set-up-express-server) and align the environment template and variable loading with the SQLite setup.
+**Current module:** 2, Database & Backend Setup. SQLite is approved for the pilot. Tasks 2.1 through 2.4 are complete. Next is [2.5, Set Up Project Structure](#25-set-up-project-structure).
 
 ---
 
@@ -104,19 +104,22 @@ Work on one numbered subtask at a time. Before starting it, confirm the scope wi
 #### 2.2 Set Up Express Server
 - [x] Create the Express app and initialize Socket.IO in `server/src/index.ts`
 - [x] Configure CORS, Helmet, JSON parsing, and error handling
-- [ ] Replace the PostgreSQL variables in `.env.example` with the SQLite `DB_PATH` setting, then verify that the documented startup command loads it
+- [x] Replace the PostgreSQL variables in `.env.example` with the SQLite `DB_PATH` setting, then verify that the documented startup command loads it
+- Verification on 2026-12-12. `npm run dev` started both workspaces, loaded the root `.env`, created SQLite at the temporary `DB_PATH`, and returned HTTP 200 from `/api/health`.
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 2.1
 
 #### 2.3 Set Up SQLite Database
 - [x] Open SQLite using `DB_PATH` in `server/src/config/db.ts` and enable WAL and foreign keys
-- [ ] Verify the server creates a fresh database at the configured path, writes data, and reads it after restart. Use a temporary database for the check.
+- [x] Verify the server creates a fresh database at the configured path, writes data, and reads it after restart. Use a temporary database for the check.
+- Verification on 2026-12-12. The built server created a fresh database at a temporary `DB_PATH`. Registration returned HTTP 201. After a full server restart, login returned HTTP 200 with the same user ID and saved profile.
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 2.2
 
 #### 2.4 Verify Database Schema
 - [x] Define users, OTP verifications, listings, comments, interests, conversations, messages, and notifications in the SQLite schema
 - [x] Define indexes for common lookups
-- [ ] Verify tables, constraints, and indexes on a fresh database
-- [ ] Document how to apply future schema changes to existing pilot data
+- [x] Verify tables, constraints, and indexes on a fresh database
+- [x] Document how to apply future schema changes to existing pilot data in the [SQLite migration procedure](ARCHITECTURE.md#applying-a-future-schema-change)
+- Verification on 2026-12-12. A fresh temporary SQLite file passed checks for all eight tables, 12 explicit index definitions, primary and foreign keys, cascading deletes, and rejection of duplicate, missing, and invalid values. A sample versioned migration on a temporary snapshot preserved the test data and passed integrity and foreign-key checks.
 - **Est. Hours:** 6 | **Priority:** High | **Dependencies:** 2.3
 
 #### 2.5 Set Up Project Structure

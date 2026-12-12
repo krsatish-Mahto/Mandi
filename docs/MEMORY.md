@@ -74,12 +74,12 @@
 - **oxlint (not ESLint)** is the linter: `npm run lint --workspace=client`. 3 pre-existing purity warnings (Date.now in render/effect) are known and tolerated.
 - Typecheck: `npm run typecheck --workspace=client` (`tsc --noEmit`, strict mode).
 - The client has no test script and the server test script is a placeholder. Add checks alongside the modules they cover.
-- `.env.example` at root covers both server + client env vars; client reads `VITE_API_URL` / `VITE_SOCKET_URL`.
+- The backend loads the root `.env` during npm workspace startup. Environment variables and an existing `server/.env` take precedence. Relative `DB_PATH` values resolve from `server/`. Vite reads frontend overrides (`VITE_API_URL` and `VITE_SOCKET_URL`) from `client/.env.local`.
 - A previous session had *claimed* the TS migration in this file while all sources were still JSX — always verify claims against the filesystem.
 
 ## 7. Next Steps (in order)
 
-1. **Module 2 — Database and backend setup:** SQLite is approved for the pilot. Resume at task 2.2 in `docs/tasks.md` to align the environment template and verify that local startup loads `DB_PATH`.
+1. **Module 2 — Database and backend setup:** Resume at task 2.5 in `docs/tasks.md` to review the server structure and document backend setup.
 2. Work through one subtask at a time. Ask the user about unclear requirements or implementation choices before starting work that depends on the answer. Record verification and update progress after each subtask.
 3. Follow the module sequence in `docs/tasks.md` (Auth → Profile → Listings → Search → Comments → Chat → Notifications → pilot readiness).
 
@@ -94,4 +94,4 @@
 
 ---
 
-*Last updated: 2026-12-12 — recorded the SQLite pilot decision and updated the next task.*
+*Last updated: 2026-12-12 — completed task 2.4, verified the fresh SQLite schema, and documented the [pilot migration procedure](ARCHITECTURE.md#applying-a-future-schema-change).*

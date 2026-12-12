@@ -57,7 +57,7 @@ Built for users with varying tech comfort levels. Clear visuals, easy photo uplo
 
 - **Frontend:** React, TailwindCSS, Vite
 - **Backend:** Node.js, Express
-- **Database:** PostgreSQL / MongoDB
+- **Database:** SQLite for the pilot
 - **Real-time Communication:** Socket.io / WebSocket
 - **Deployment:** Docker, AWS/Railway/Vercel
 - **Mobile-First:** Responsive design for low-bandwidth rural areas
@@ -67,8 +67,8 @@ Built for users with varying tech comfort levels. Clear visuals, easy photo uplo
 ## Quick Start (Development)
 
 ### Prerequisites
-- Node.js 18+
-- npm or yarn
+- Node.js 24
+- npm
 - Git
 
 ### Setup
@@ -83,13 +83,17 @@ npm install
 
 # Create environment file
 cp .env.example .env
-# Update .env with your database and API keys
 
 # Start the development server
 npm run dev
 ```
 
-The app will be available at `http://localhost:3000`
+In PowerShell, use `Copy-Item .env.example .env` to create the root `.env`. The
+backend loads it when you run `npm run dev`. Relative `DB_PATH` values are
+resolved from `server/`, so the default database is `server/mandi.db`.
+
+The frontend runs at `http://localhost:5173` by default. If Vite chooses a
+different port, use the URL it prints and add that origin to `CORS_ORIGIN`.
 
 ---
 

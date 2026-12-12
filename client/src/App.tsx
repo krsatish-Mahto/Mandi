@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import Layout from './components/Common/Layout';
+import ProtectedRoute from './components/Common/ProtectedRoute';
+import LandingPage from './pages/LandingPage';
 import HomePage from './pages/HomePage';
 import AuthPage from './pages/AuthPage';
 import ListingDetailPage from './pages/ListingDetailPage';
@@ -16,20 +18,32 @@ function App() {
 
   return (
     <Router>
-      <Layout
-        activeVillage={activeVillage}
-        onSelectVillage={setActiveVillage}
-        onSearch={setGlobalSearch}
-      >
-        <Routes>
-          {/* Main Feed / Home */}
+      <Routes>
+        {/* Marketing / Landing */}
+        <Route path="/" element={<LandingPage />} />
+
+        {/* Authenticated app shell */}
+        <Route
+          element={
+            <Layout
+              activeVillage={activeVillage}
+              onSelectVillage={setActiveVillage}
+              onSearch={setGlobalSearch}
+            >
+              <Outlet />
+            </Layout>
+          }
+        >
+          {/* Main Feed */}
           <Route
-            path="/"
+            path="/feed"
             element={
-              <HomePage
-                searchQuery={globalSearch}
-                activeVillage={activeVillage}
-              />
+              <ProtectedRoute>
+                <HomePage
+                  searchQuery={globalSearch}
+                  activeVillage={activeVillage}
+                />
+              </ProtectedRoute>
             }
           />
 
@@ -49,9 +63,9 @@ function App() {
           <Route path="/profile" element={<ProfilePage />} />
 
           {/* Fallback */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Layout>
+          <Route path="*" element={<Navigate to="/feed" replace />} />
+        </Route>
+      </Routes>
     </Router>
   );
 }

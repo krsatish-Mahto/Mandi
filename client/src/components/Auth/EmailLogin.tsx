@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { INITIAL_USERS } from '../../data/mockData';
 import type { User } from '../../types';
@@ -12,6 +12,9 @@ export default function EmailLogin() {
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
+  const redirectTo = `${from?.pathname ?? '/feed'}${from?.search ?? ''}`;
 
   const handleLogin = (e: FormEvent) => {
     e.preventDefault();
@@ -37,7 +40,7 @@ export default function EmailLogin() {
       };
 
       login(`token-${Date.now()}`, user);
-      navigate('/');
+      navigate(redirectTo, { replace: true });
     }, 600);
   };
 
@@ -45,7 +48,7 @@ export default function EmailLogin() {
     setEmail(user.email || '');
     setPassword('demo123');
     login(`token-${Date.now()}`, user);
-    navigate('/');
+    navigate(redirectTo, { replace: true });
   };
 
   return (

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { VILLAGES } from '../../data/mockData';
 
@@ -22,6 +22,9 @@ export default function RegisterForm() {
   const [error, setError] = useState('');
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
+  const redirectTo = `${from?.pathname ?? '/feed'}${from?.search ?? ''}`;
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData((prev) => ({
@@ -61,7 +64,7 @@ export default function RegisterForm() {
       };
 
       login(`token-${Date.now()}`, newUser);
-      navigate('/');
+      navigate(redirectTo, { replace: true });
     }, 700);
   };
 

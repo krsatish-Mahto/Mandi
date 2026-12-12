@@ -23,7 +23,7 @@ export default function Navbar({ onSearch, activeVillage, onSelectVillage }: Nav
     if (onSearch) {
       onSearch(searchQuery);
     } else {
-      navigate(`/?q=${encodeURIComponent(searchQuery)}`);
+      navigate(`/feed?q=${encodeURIComponent(searchQuery)}`);
     }
   };
 
@@ -35,21 +35,21 @@ export default function Navbar({ onSearch, activeVillage, onSelectVillage }: Nav
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-gray-200 shadow-xs">
+    <header className="sticky top-0 z-40 bg-gray-900 border-b border-gray-800 shadow-xs">
       <div className="container-primary">
         <div className="flex items-center justify-between h-16 sm:h-20 gap-3">
 
           {/* Logo & Brand */}
           <div className="flex items-center gap-4">
-            <Link to="/" className="flex items-center gap-2 group">
+            <Link to="/feed" className="flex items-center gap-2 group">
               <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-white font-bold text-xl shadow-md group-hover:scale-105 transition-transform">
                 🌾
               </div>
               <div className="flex flex-col">
-                <span className="text-xl sm:text-2xl font-bold tracking-tight text-primary leading-tight">
+                <span className="text-xl sm:text-2xl font-bold tracking-tight text-white leading-tight">
                   Mandi
                 </span>
-                <span className="text-[10px] sm:text-xs text-gray-500 font-medium tracking-wide">
+                <span className="text-[10px] sm:text-xs text-gray-400 font-medium tracking-wide">
                   गाँव का बाज़ार • Hyperlocal
                 </span>
               </div>
@@ -60,7 +60,7 @@ export default function Navbar({ onSearch, activeVillage, onSelectVillage }: Nav
               <button
                 type="button"
                 onClick={() => setShowLocationDropdown(!showLocationDropdown)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-full transition-colors border border-gray-200"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-200 bg-gray-800 hover:bg-gray-700 rounded-full transition-colors border border-gray-700"
               >
                 <span className="text-primary">📍</span>
                 <span>{activeVillage ? activeVillage.name : 'Near Rampur'}</span>
@@ -102,7 +102,7 @@ export default function Navbar({ onSearch, activeVillage, onSelectVillage }: Nav
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search wheat, potatoes, tractor, milk, seeds..."
-                className="w-full pl-10 pr-4 py-2 text-sm bg-gray-50 border border-gray-300 rounded-full focus:bg-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+                className="w-full pl-10 pr-4 py-2 text-sm bg-gray-800 border border-gray-700 rounded-full text-gray-200 placeholder-gray-400 focus:bg-gray-700 focus:outline-none focus:border-green-400 focus:ring-2 focus:ring-green-400/20 transition-all"
               />
               <span className="absolute left-3.5 top-2.5 text-gray-400 text-sm">🔍</span>
               {searchQuery && (
@@ -134,7 +134,7 @@ export default function Navbar({ onSearch, activeVillage, onSelectVillage }: Nav
             <Link
               to="/chat"
               title="Messages"
-              className="p-2 text-gray-600 hover:text-primary hover:bg-gray-100 rounded-full relative transition-colors"
+              className="p-2 text-gray-300 hover:text-green-400 hover:bg-gray-800 rounded-full relative transition-colors"
             >
               <span className="text-xl">💬</span>
               <span className="absolute top-1 right-1 w-2 h-2 bg-primary rounded-full ring-2 ring-white"></span>
@@ -146,9 +146,9 @@ export default function Navbar({ onSearch, activeVillage, onSelectVillage }: Nav
                 <button
                   type="button"
                   onClick={() => setShowUserMenu(!showUserMenu)}
-                  className="flex items-center gap-2 p-1 pl-2 rounded-full border border-gray-200 hover:border-primary transition-all bg-gray-50"
+                  className="flex items-center gap-2 p-1 pl-2 rounded-full border border-gray-700 hover:border-green-400 transition-all bg-gray-800"
                 >
-                  <span className="text-xs font-semibold text-gray-700 hidden md:inline max-w-[100px] truncate">
+                  <span className="text-xs font-semibold text-gray-200 hidden md:inline max-w-[100px] truncate">
                     {user.name || 'Farmer'}
                   </span>
                   <img
@@ -195,7 +195,7 @@ export default function Navbar({ onSearch, activeVillage, onSelectVillage }: Nav
             ) : (
               <Link
                 to="/auth"
-                className="btn-secondary text-xs sm:text-sm py-1.5 sm:py-2 px-3 sm:px-4 rounded-full"
+                className="btn-secondary text-green-400 border-green-400 hover:bg-gray-800 text-xs sm:text-sm py-1.5 sm:py-2 px-3 sm:px-4 rounded-full"
               >
                 Login / Register
               </Link>
@@ -212,7 +212,7 @@ export default function Navbar({ onSearch, activeVillage, onSelectVillage }: Nav
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search produce, machinery, seeds..."
-              className="w-full pl-9 pr-4 py-2 text-xs bg-gray-100 border border-gray-200 rounded-full focus:bg-white focus:outline-none focus:border-primary"
+              className="w-full pl-9 pr-4 py-2 text-xs bg-gray-800 border border-gray-700 rounded-full text-gray-200 placeholder-gray-400 focus:bg-gray-700 focus:outline-none focus:border-green-400"
             />
             <span className="absolute left-3 top-2 text-gray-400 text-xs">🔍</span>
           </form>

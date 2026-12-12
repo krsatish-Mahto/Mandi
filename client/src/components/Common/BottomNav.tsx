@@ -7,8 +7,8 @@ export default function BottomNav() {
   const pathname = location.pathname;
 
   const isActive = (path: string) => {
-    if (path === '/' && pathname === '/') return true;
-    if (path !== '/' && pathname.startsWith(path)) return true;
+    if (path === '/feed' && pathname === '/feed') return true;
+    if (path !== '/feed' && pathname.startsWith(path)) return true;
     return false;
   };
 
@@ -16,9 +16,9 @@ export default function BottomNav() {
     <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 shadow-lg px-2 py-1.5 flex items-center justify-around">
       {/* Home */}
       <Link
-        to="/"
+        to="/feed"
         className={`flex flex-col items-center justify-center w-14 py-1 rounded-lg transition-colors ${
-          isActive('/') ? 'text-primary font-bold' : 'text-gray-500'
+          isActive('/feed') ? 'text-primary font-bold' : 'text-gray-500'
         }`}
       >
         <span className="text-xl leading-none">🏡</span>
@@ -27,9 +27,9 @@ export default function BottomNav() {
 
       {/* Explore / Feed */}
       <Link
-        to="/?filter=explore"
+        to="/feed?filter=explore"
         className={`flex flex-col items-center justify-center w-14 py-1 rounded-lg transition-colors ${
-          isActive('/?filter=explore') ? 'text-primary font-bold' : 'text-gray-500'
+          isActive('/feed?filter=explore') ? 'text-primary font-bold' : 'text-gray-500'
         }`}
       >
         <span className="text-xl leading-none">🔍</span>

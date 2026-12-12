@@ -57,11 +57,11 @@ export default function Footer() {
           <div>
             <h5 className="text-white font-semibold text-sm mb-3">Categories</h5>
             <ul className="space-y-2 text-xs text-gray-400">
-              <li><Link to="/?category=grains" className="hover:text-green-400 text-gray-400">Wheat & Grains (गेहूं)</Link></li>
-              <li><Link to="/?category=vegetables" className="hover:text-green-400 text-gray-400">Fresh Vegetables (सब्जी)</Link></li>
-              <li><Link to="/?category=dairy" className="hover:text-green-400 text-gray-400">Milk, Ghee & Curd (दूध-घी)</Link></li>
-              <li><Link to="/?category=livestock" className="hover:text-green-400 text-gray-400">Cow, Buffalo & Goats (पशु)</Link></li>
-              <li><Link to="/?category=equipment" className="hover:text-green-400 text-gray-400">Tractor & Implements (ट्रैक्टर)</Link></li>
+              <li><Link to="/feed?category=grains" className="hover:text-green-400 text-gray-400">Wheat & Grains (गेहूं)</Link></li>
+              <li><Link to="/feed?category=vegetables" className="hover:text-green-400 text-gray-400">Fresh Vegetables (सब्जी)</Link></li>
+              <li><Link to="/feed?category=dairy" className="hover:text-green-400 text-gray-400">Milk, Ghee & Curd (दूध-घी)</Link></li>
+              <li><Link to="/feed?category=livestock" className="hover:text-green-400 text-gray-400">Cow, Buffalo & Goats (पशु)</Link></li>
+              <li><Link to="/feed?category=equipment" className="hover:text-green-400 text-gray-400">Tractor & Implements (ट्रैक्टर)</Link></li>
             </ul>
           </div>
 

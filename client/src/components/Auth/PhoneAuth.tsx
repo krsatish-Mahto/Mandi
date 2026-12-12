@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { INITIAL_USERS } from '../../data/mockData';
 
@@ -13,6 +13,9 @@ export default function PhoneAuth() {
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
+  const redirectTo = `${from?.pathname ?? '/feed'}${from?.search ?? ''}`;
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
@@ -79,7 +82,7 @@ export default function PhoneAuth() {
       };
       const mockToken = `mock-token-${Date.now()}`;
       login(mockToken, mockUser);
-      navigate('/');
+      navigate(redirectTo, { replace: true });
     }, 800);
   };
 

@@ -43,7 +43,7 @@ export default function ListingDetailPage() {
           <p className="text-sm text-gray-500 mb-6">
             This produce ad might have been sold or removed by the farmer.
           </p>
-          <Link to="/" className="btn-primary inline-block">
+          <Link to="/feed" className="btn-primary inline-block">
             ← Back to Mandi Feed
           </Link>
         </div>
@@ -86,9 +86,9 @@ export default function ListingDetailPage() {
 
         {/* Breadcrumb */}
         <nav className="flex items-center gap-2 text-xs text-gray-500 mb-4 overflow-x-auto whitespace-nowrap">
-          <Link to="/" className="hover:text-primary">Mandi Home</Link>
+          <Link to="/feed" className="hover:text-primary">Mandi Home</Link>
           <span>/</span>
-          <Link to={`/?category=${listing.category}`} className="hover:text-primary capitalize">
+          <Link to={`/feed?category=${listing.category}`} className="hover:text-primary capitalize">
             {listing.category}
           </Link>
           <span>/</span>

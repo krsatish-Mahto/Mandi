@@ -1,13 +1,17 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import PhoneAuth from '../components/Auth/PhoneAuth';
 import EmailLogin from '../components/Auth/EmailLogin';
 import RegisterForm from '../components/Auth/RegisterForm';
 
 type AuthTab = 'phone' | 'email' | 'register';
 
+const parseTab = (tab: string | null): AuthTab | null =>
+  tab === 'phone' || tab === 'email' || tab === 'register' ? tab : null;
+
 export default function AuthPage() {
-  const [activeTab, setActiveTab] = useState<AuthTab>('phone');
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<AuthTab>(() => parseTab(searchParams.get('tab')) ?? 'phone');
 
   return (
     <div className="min-h-[calc(100vh-80px)] flex items-center justify-center py-8 px-4 sm:px-6 lg:px-8 bg-gray-50">
@@ -112,7 +116,7 @@ export default function AuthPage() {
 
           <div className="mt-6 pt-4 border-t border-gray-100 text-center">
             <Link to="/" className="text-xs text-primary font-medium hover:underline">
-              ← Continue browsing as Guest (अतिथि के रूप में ब्राउज़ करें)
+              ← Back to Home (होम पेज पर वापस जाएं)
             </Link>
           </div>
 

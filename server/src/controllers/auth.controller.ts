@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { db } from '../config/db.js';
+import { findUserById } from '../models/user.js';
 import { signToken } from '../services/jwt.js';
 import { issueOtp, verifyOtp } from '../services/otp.js';
 import { ApiError, asyncHandler, ok } from '../middleware/error.js';
@@ -9,7 +10,7 @@ import { ApiError, asyncHandler, ok } from '../middleware/error.js';
 const phoneRegex = /^[6-9]\d{9}$/;
 
 function publicUser(id: number) {
-  const u = db.prepare(`SELECT * FROM users WHERE id = ?`).get(id) as Record<string, unknown> | undefined;
+  const u = findUserById(id);
   if (!u) throw new ApiError(404, 'User not found');
   return {
     id: u.id,

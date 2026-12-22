@@ -79,7 +79,7 @@ git clone https://github.com/yourusername/mandi.git
 cd mandi
 
 # Install dependencies
-npm install
+npm ci
 
 # Create environment file
 cp .env.example .env
@@ -92,8 +92,33 @@ In PowerShell, use `Copy-Item .env.example .env` to create the root `.env`. The
 backend loads it when you run `npm run dev`. Relative `DB_PATH` values are
 resolved from `server/`, so the default database is `server/mandi.db`.
 
-The frontend runs at `http://localhost:5173` by default. If Vite chooses a
-different port, use the URL it prints and add that origin to `CORS_ORIGIN`.
+The frontend runs at `http://localhost:5173` and the API runs at
+`http://localhost:5000` by default. Check the API at
+`http://localhost:5000/api/health`. If Vite chooses a different port, use the URL
+it prints, add that origin to `CORS_ORIGIN`, and restart the backend.
+
+### Backend Setup
+
+From the project root, use `npm run dev:server` to run just the API. It starts on
+port `5000` by default. Use `npm run build --workspace=server` and then `npm start`
+to run the compiled backend. The API initializes SQLite automatically at `DB_PATH`
+and stores uploaded files under `server/uploads/` by default.
+
+To add sample data to your development SQLite database, run this from the project root.
+
+```powershell
+npm run seed --workspace=server
+```
+
+The command creates `demo@mandi.example` and two listings, then prints the
+generated password for API login. Repeat runs skip the existing demo account.
+The browser still uses mock data, so inspect the seeded listings through the API.
+
+In `server/src/`, `index.ts` starts the HTTP server and applies middleware.
+`routes/` maps API endpoints to `controllers/`, `models/` holds shared queries,
+and `config/db.ts` supplies one `DatabaseSync` connection per server process.
+`services/` contains shared application logic, `middleware/` handles request
+processing, and `socket/` initializes Socket.IO.
 
 ---
 
@@ -109,10 +134,14 @@ mandi/
 │   │   └── utils/
 │   └── package.json
 ├── server/              # Backend (Node.js/Express)
-│   ├── routes/
-│   ├── controllers/
-│   ├── models/
-│   ├── middleware/
+│   ├── src/
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   └── socket/
 │   └── package.json
 ├── docs/                # Documentation
 │   ├── ARCHITECTURE.md

@@ -16,7 +16,7 @@ Work on one numbered subtask at a time. Before starting it, confirm the scope wi
 - Verify the subtask against its checklist. Record the result, check off verified items, and report the next subtask before starting it. Leave unfinished and unverified items open.
 - Finish the module's completion check in the [implementation order](#recommended-implementation-order) before moving on, unless the user approves a change in order.
 
-**Current module:** 2, Database & Backend Setup. SQLite is approved for the pilot. Tasks 2.1 through 2.4 are complete. Next is [2.5, Set Up Project Structure](#25-set-up-project-structure).
+**Current module:** 2, Database & Backend Setup. SQLite is approved for the pilot. Tasks 2.1 through 2.5 are complete. Next is [2.6, Set Up Development Environment](#26-set-up-development-environment).
 
 ---
 
@@ -123,10 +123,11 @@ Work on one numbered subtask at a time. Before starting it, confirm the scope wi
 - **Est. Hours:** 6 | **Priority:** High | **Dependencies:** 2.3
 
 #### 2.5 Set Up Project Structure
-- [ ] Create folder structure: src/{routes, controllers, models, middleware, services, socket, config}
-- [ ] Create base model/database connection class
+- [x] Create folder structure: src/{routes, controllers, models, middleware, services, socket, config}
+- [x] Provide a shared database connection for models. `config/db.ts` exports the native SQLite `DatabaseSync` instance, which the user model reuses.
 - [x] Configure HTTP request logging
-- [ ] Ignore SQLite database, WAL, and SHM files in `server/.gitignore` and document the backend setup
+- [x] Ignore SQLite database, WAL, and SHM files in `server/.gitignore` and document the backend setup
+- Verification on 2026-12-12. The build and a temporary SQLite smoke test passed for registration, login after restart, the current-user route, listing seller lookup, file uploads and retrieval, API 404s, request logging, and the authenticated Socket.IO handshake. `git check-ignore` confirmed the SQLite file patterns.
 - **Est. Hours:** 3 | **Priority:** High | **Dependencies:** 2.2
 
 #### 2.6 Set Up Development Environment

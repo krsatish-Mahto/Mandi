@@ -2,7 +2,7 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { db } from '../config/db.js';
 import { ApiError, asyncHandler, ok } from '../middleware/error.js';
-import { publicUser } from './auth.controller.js';
+import { findUserById } from '../models/user.js';
 
 function listingRow(id: number) {
   const row = db.prepare(`SELECT * FROM listings WHERE id = ? AND is_deleted = 0`).get(id) as
@@ -13,7 +13,7 @@ function listingRow(id: number) {
 }
 
 function serializeListing(row: Record<string, unknown>, seller?: Record<string, unknown>) {
-  const owner = seller ?? (db.prepare(`SELECT * FROM users WHERE id = ?`).get(Number(row.user_id)) as Record<string, unknown>);
+  const owner = seller ?? findUserById(Number(row.user_id));
   return {
     id: row.id,
     user_id: row.user_id,

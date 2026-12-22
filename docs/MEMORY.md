@@ -79,7 +79,7 @@
 
 ## 7. Next Steps (in order)
 
-1. **Module 2 — Database and backend setup:** Resume at task 2.5 in `docs/tasks.md` to review the server structure and document backend setup.
+1. **Module 2 — Database and backend setup:** Resume at task 2.6 in `docs/tasks.md` to verify development startup, health, CORS, and seeding from a fresh checkout.
 2. Work through one subtask at a time. Ask the user about unclear requirements or implementation choices before starting work that depends on the answer. Record verification and update progress after each subtask.
 3. Follow the module sequence in `docs/tasks.md` (Auth → Profile → Listings → Search → Comments → Chat → Notifications → pilot readiness).
 
@@ -94,4 +94,4 @@
 
 ---
 
-*Last updated: 2026-12-12 — completed task 2.4, verified the fresh SQLite schema, and documented the [pilot migration procedure](ARCHITECTURE.md#applying-a-future-schema-change).*
+*Last updated: 2026-12-12 — completed task 2.5, organized the backend, and verified routes and sockets against temporary SQLite storage.*

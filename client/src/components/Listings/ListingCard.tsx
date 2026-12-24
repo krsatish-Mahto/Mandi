@@ -88,9 +88,11 @@ export default function ListingCard({ listing }: ListingCardProps) {
               className="w-6 h-6 rounded-full object-cover border border-gray-200"
             />
             <div className="text-[11px] leading-tight">
-              <p className="font-semibold text-gray-800 truncate max-w-[100px]">
-                {listing.seller?.name || 'Local Farmer'}
-              </p>
+              {listing.seller?.id ? (
+                <Link to={`/profile/${encodeURIComponent(listing.seller.id)}`} className="block font-semibold text-gray-800 hover:text-primary truncate max-w-[100px]">
+                  {listing.seller.name || 'Local Farmer'}
+                </Link>
+              ) : <p className="font-semibold text-gray-800">Local Farmer</p>}
               <p className="text-gray-400 text-[10px]">
                 {getTimeAgo(listing.created_at)}
               </p>

@@ -325,7 +325,9 @@ export default function ListingDetailPage() {
                 />
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <h4 className="text-base font-bold text-gray-900">{listing.seller?.name}</h4>
+                    <h4 className="text-base font-bold text-gray-900">
+                      {listing.seller?.id ? <Link to={`/profile/${encodeURIComponent(listing.seller.id)}`}>{listing.seller.name}</Link> : 'Seller'}
+                    </h4>
                     {listing.seller?.verified && (
                       <span className="text-primary text-sm" title="Verified Village Producer">✓</span>
                     )}

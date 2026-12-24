@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
+import multer from 'multer';
 
 export class ApiError extends Error {
   status: number;
@@ -36,6 +37,10 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
       data: null,
       error: err.flatten().fieldErrors,
     });
+  }
+  if (err instanceof multer.MulterError) {
+    const tooLarge = err.code === 'LIMIT_FILE_SIZE';
+    return fail(res, tooLarge ? 'Image must be at most 5 MB' : err.message, tooLarge ? 413 : 400);
   }
   console.error('[error]', err);
   return res.status(500).json({ success: false, message: 'Internal server error', data: null, error: null });

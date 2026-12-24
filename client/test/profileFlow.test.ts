@@ -1,0 +1,261 @@
+import assert from 'node:assert/strict';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { chromium, type Browser, type Page } from 'playwright-core';
+import type { ApiUser } from '../src/types/index.ts';
+
+const root = path.resolve(import.meta.dirname, '../..');
+const apiEntry = path.join(root, 'server', 'dist', 'index.js');
+const clientRequire = createRequire(path.join(root, 'client', 'package.json'));
+const serverRequire = createRequire(path.join(root, 'server', 'package.json'));
+const sharp = serverRequire('sharp') as typeof import('sharp');
+const viteEntry = path.join(path.dirname(clientRequire.resolve('vite/package.json')), 'bin', 'vite.js');
+
+interface RunningService {
+  child: ChildProcess;
+  output: string;
+}
+
+async function reservePort(): Promise<number> {
+  const reservation = createServer().listen(0, '127.0.0.1');
+  await once(reservation, 'listening');
+  const address = reservation.address();
+  assert.ok(address && typeof address !== 'string');
+  await new Promise<void>((resolve, reject) => reservation.close((error) => error ? reject(error) : resolve()));
+  return address.port;
+}
+
+function launch(entry: string, args: string[], cwd: string, env: NodeJS.ProcessEnv): RunningService {
+  const child = spawn(process.execPath, [entry, ...args], {
+    cwd, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const service = { child, output: '' };
+  child.stdout?.on('data', (chunk) => { service.output = (service.output + chunk).slice(-4000); });
+  child.stderr?.on('data', (chunk) => { service.output = (service.output + chunk).slice(-4000); });
+  child.on('error', (error) => { service.output += error.message; });
+  return service;
+}
+
+async function waitForService(url: string, service: RunningService): Promise<void> {
+  for (let attempt = 0; attempt < 150; attempt++) {
+    if (service.child.exitCode !== null || !service.child.pid) break;
+    try {
+      if ((await fetch(url, { signal: AbortSignal.timeout(1000) })).ok) return;
+    } catch {
+      // The listener may still be starting.
+    }
+    await delay(100);
+  }
+  assert.fail(`Service unavailable at ${url}: ${service.output}`);
+}
+
+async function stop(service: RunningService | undefined): Promise<void> {
+  if (service?.child.pid && service.child.exitCode === null && service.child.signalCode === null) {
+    const exited = once(service.child, 'exit');
+    service.child.kill();
+    await exited;
+  }
+}
+
+async function fillCredentials(page: Page, email: string, password: string): Promise<void> {
+  await page.locator('#auth-email').fill(email);
+  await page.locator('#auth-password').fill(password);
+}
+
+async function currentUser(page: Page, apiUrl: string): Promise<ApiUser> {
+  const token = await page.evaluate(() => localStorage.getItem('token'));
+  assert.ok(token, 'An authenticated session should be present');
+  const response = await page.request.get(`${apiUrl}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+  assert.equal(response.status(), 200);
+  return (await response.json()).data as ApiUser;
+}
+
+async function assertAvatar(page: Page, expectedUrl: string): Promise<void> {
+  await page.waitForFunction((url) => [...document.querySelectorAll<HTMLImageElement>('main img')]
+    .some((image) => image.src === url && image.complete && image.naturalWidth > 0), expectedUrl);
+}
+
+test('complete profile workflow and persistence in a real browser', { timeout: 120_000 }, async (t) => {
+  const temp = await mkdtemp(path.join(tmpdir(), 'mandi-profile-e2e-'));
+  const apiPort = await reservePort();
+  let webPort = await reservePort();
+  while (webPort === apiPort) webPort = await reservePort();
+  const apiUrl = `http://127.0.0.1:${apiPort}`;
+  const webUrl = `http://127.0.0.1:${webPort}`;
+  const apiEnv = {
+    ...process.env, NODE_ENV: 'development', PORT: String(apiPort),
+    DB_PATH: path.join(temp, 'test.db'), UPLOAD_DIR: path.join(temp, 'uploads'),
+    JWT_SECRET: 'isolated-mandi-profile-e2e-secret', JWT_EXPIRY: '24h', CORS_ORIGIN: webUrl,
+  };
+  let api: RunningService | undefined;
+  let web: RunningService | undefined;
+  let browser: Browser | undefined;
+  let page: Page | undefined;
+  const browserErrors: string[] = [];
+
+  try {
+    api = launch(apiEntry, [], path.join(root, 'server'), apiEnv);
+    web = launch(viteEntry, ['--host', '127.0.0.1', '--port', String(webPort), '--strictPort'], path.join(root, 'client'), {
+      ...process.env, NODE_ENV: 'development', VITE_API_URL: apiUrl, VITE_SOCKET_URL: apiUrl,
+    });
+    await Promise.all([waitForService(`${apiUrl}/api/health`, api), waitForService(webUrl, web)]);
+    browser = await chromium.launch({
+      headless: true, chromiumSandbox: true,
+      ...(process.env.MANDI_CHROME_PATH ? { executablePath: process.env.MANDI_CHROME_PATH } : { channel: 'chrome' }),
+    });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    context.setDefaultTimeout(15_000);
+    // Keep this integration test independent of external prototype images.
+    await context.route('**/*', async (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin === webUrl || url.origin === apiUrl || !['http:', 'https:'].includes(url.protocol)) await route.continue();
+      else await route.abort();
+    });
+    page = await context.newPage();
+    page.on('pageerror', (error) => browserErrors.push(error.message));
+    page.on('requestfailed', (request) => {
+      if (request.url().startsWith(apiUrl)) browserErrors.push(`${request.method()} ${request.url()}: ${request.failure()?.errorText}`);
+    });
+    const email = 'profile-flow@example.test';
+    const password = 'test1234';
+    const firstPhoto = await sharp({ create: { width: 48, height: 48, channels: 3, background: '#557a45' } }).png().toBuffer();
+    const secondPhoto = await sharp({ create: { width: 48, height: 48, channels: 3, background: '#bf903f' } }).png().toBuffer();
+
+    await page.goto(`${webUrl}/create-listing`);
+    await page.waitForURL(`${webUrl}/auth`);
+    await page.getByRole('button', { name: 'Register', exact: true }).click();
+    // Both tabs use the same email and password selectors. Wait for the
+    // registration form to mount before filling those shared fields.
+    await page.locator('#auth-confirm-password').waitFor();
+    await fillCredentials(page, email, password);
+    await page.locator('#auth-confirm-password').fill(password);
+    await page.getByRole('button', { name: /Create Account/ }).click();
+    await page.waitForURL(`${webUrl}/profile/setup`);
+    assert.equal(await page.locator('#full-name').inputValue(), '');
+    assert.equal((await currentUser(page, apiUrl)).profile_complete, false);
+
+    // Every private marketplace route must require a completed profile.
+    for (const route of ['/feed', '/create-listing', '/chat', '/profile', '/profile/edit', '/listings/example']) {
+      await page.goto(webUrl + route);
+      await page.waitForURL(`${webUrl}/profile/setup`);
+      await page.getByRole('heading', { name: 'Complete your profile' }).waitFor();
+    }
+    t.diagnostic('Registration and incomplete-profile route guards passed.');
+
+    await page.locator('#full-name').fill('Integration Member');
+    await page.locator('#village-name').fill('Rampur');
+    await page.locator('#profile-bio').fill('Fresh vegetables from the village.');
+    await page.getByRole('button', { name: /Complete Profile/ }).click();
+    await page.getByRole('alert').filter({ hasText: 'Choose a profile picture' }).waitFor();
+    await page.locator('#profile-picture').setInputFiles({ name: 'invalid.png', mimeType: 'image/png', buffer: Buffer.from('invalid image') });
+    await page.getByRole('button', { name: /Complete Profile/ }).click();
+    await page.getByRole('alert').filter({ hasText: 'Profile details saved' }).waitFor();
+    const partial = await currentUser(page, apiUrl);
+    assert.equal(partial.full_name, 'Integration Member');
+    assert.equal(partial.profile_picture_url, null);
+    assert.equal(partial.profile_complete, false);
+    await page.getByRole('button', { name: /Sign out/ }).click();
+    await page.waitForURL(`${webUrl}/auth`);
+    await fillCredentials(page, email, password);
+    await page.getByRole('button', { name: /Sign In.*लॉग इन करें/ }).click();
+    await page.waitForURL(`${webUrl}/profile/setup`);
+    assert.equal(await page.locator('#full-name').inputValue(), 'Integration Member');
+
+    await page.locator('#profile-picture').setInputFiles({ name: 'first.png', mimeType: 'image/png', buffer: firstPhoto });
+    await page.waitForFunction(() => {
+      const image = document.querySelector<HTMLImageElement>('img[alt="Profile picture preview"]');
+      return image?.src.startsWith('blob:') && image.complete && image.naturalWidth > 0;
+    });
+    await page.getByRole('button', { name: /Complete Profile/ }).click();
+    await page.waitForURL(`${webUrl}/feed`);
+    const completed = await currentUser(page, apiUrl);
+    assert.equal(completed.profile_complete, true);
+    assert.ok(completed.profile_picture_url?.startsWith('/uploads/'));
+    t.diagnostic('Required fields, invalid image handling, partial save, returning login and successful retry passed.');
+
+    // Posting is still the marketplace prototype, but its normal UI entry
+    // point must only become available after successful profile completion.
+    await page.goto(`${webUrl}/create-listing`);
+    await page.locator('input[name="title"]').fill('Profile integration vegetables');
+    await page.locator('input[name="price"]').fill('25');
+    await page.getByRole('button', { name: /Publish Listing/ }).click();
+    await page.waitForURL(/\/listings\/lst-\d+$/);
+    await page.goto(`${webUrl}/profile`);
+    await page.getByRole('heading', { name: 'Integration Member' }).waitFor();
+    await page.getByText('Profile integration vegetables', { exact: true }).waitFor();
+    await assertAvatar(page, apiUrl + completed.profile_picture_url);
+
+    await page.getByRole('link', { name: 'Edit Profile' }).click();
+    await page.waitForURL(`${webUrl}/profile/edit`);
+    assert.equal(await page.locator('#full-name').inputValue(), 'Integration Member');
+    assert.equal(await page.locator('#village-name').inputValue(), 'Rampur');
+    await page.locator('#full-name').fill('Edited Integration Member');
+    await page.locator('#village-name').fill('Sonpur');
+    await page.locator('#profile-bio').fill('Updated farm profile.');
+    await page.locator('#profile-picture').setInputFiles({ name: 'second.png', mimeType: 'image/png', buffer: secondPhoto });
+    await page.getByRole('button', { name: /Save Changes/ }).click();
+    await page.waitForURL(`${webUrl}/profile`);
+    await page.getByRole('status').filter({ hasText: 'Profile updated successfully' }).waitFor();
+    const updated = await currentUser(page, apiUrl);
+    assert.equal(updated.full_name, 'Edited Integration Member');
+    assert.equal(updated.village_name, 'Sonpur');
+    assert.equal(updated.bio, 'Updated farm profile.');
+    assert.notEqual(updated.profile_picture_url, completed.profile_picture_url);
+    assert.ok(updated.profile_picture_url);
+    await assertAvatar(page, apiUrl + updated.profile_picture_url);
+    await page.getByText('Profile integration vegetables', { exact: true }).waitFor();
+    t.diagnostic('Completed-account posting, profile viewing and editing passed.');
+
+    // Restart the API and reload the browser to verify real SQLite and file
+    // persistence independently of the frontend's in-memory profile cache.
+    await stop(api);
+    api = launch(apiEntry, [], path.join(root, 'server'), apiEnv);
+    await waitForService(`${apiUrl}/api/health`, api);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Edited Integration Member' }).waitFor();
+    await page.getByText('Updated farm profile.', { exact: true }).waitFor();
+    await assertAvatar(page, apiUrl + updated.profile_picture_url);
+    const persisted = await currentUser(page, apiUrl);
+    assert.equal(persisted.profile_complete, true);
+    assert.equal(persisted.profile_picture_url, updated.profile_picture_url);
+    assert.equal(persisted.village_name, 'Sonpur');
+
+    const previousToken = await page.evaluate(() => localStorage.getItem('token'));
+    assert.ok(previousToken);
+    await page.getByRole('button', { name: 'Logout', exact: true }).click();
+    await page.waitForURL(`${webUrl}/auth`);
+    assert.equal((await page.request.get(`${apiUrl}/api/auth/me`, { headers: { Authorization: `Bearer ${previousToken}` } })).status(), 401);
+    await page.goto(`${webUrl}/auth`);
+    await fillCredentials(page, email, password);
+    await page.getByRole('button', { name: /Sign In.*लॉग इन करें/ }).click();
+    // A completed account may return to the protected page it left on logout.
+    // Either destination proves that mandatory onboarding is skipped.
+    await page.waitForURL((url) => url.origin === webUrl && ['/feed', '/profile'].includes(url.pathname));
+    await page.goto(`${webUrl}/profile/setup`);
+    await page.waitForURL(`${webUrl}/feed`);
+    t.diagnostic('API restart, browser reload, photo persistence, logout revocation and returning completed login passed.');
+  } catch (error) {
+    if (page && !page.isClosed()) {
+      t.diagnostic(`Browser path: ${new URL(page.url()).pathname}`);
+      t.diagnostic(`Headings: ${(await page.getByRole('heading').allTextContents()).join(', ')}`);
+      t.diagnostic(`Alerts: ${(await page.getByRole('alert').allTextContents()).join(', ')}`);
+    }
+    if (browserErrors.length) t.diagnostic(browserErrors.join('\n'));
+    if (api?.output) t.diagnostic(api.output);
+    throw error;
+  } finally {
+    try {
+      await browser?.close();
+    } finally {
+      await Promise.all([stop(web), stop(api)]);
+      await rm(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+    }
+  }
+});

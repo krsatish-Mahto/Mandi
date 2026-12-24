@@ -9,6 +9,8 @@ import ListingDetailPage from './pages/ListingDetailPage';
 import CreateListingPage from './pages/CreateListingPage';
 import ChatPage from './pages/ChatPage';
 import ProfilePage from './pages/ProfilePage';
+import ProfileSetupPage from './pages/ProfileSetupPage';
+import EditProfilePage from './pages/EditProfilePage';
 import { VILLAGES } from './data/mockData';
 import type { Village } from './types';
 
@@ -22,6 +24,8 @@ function App() {
         {/* Marketing / Landing */}
         <Route path="/" element={<LandingPage />} />
 
+        <Route path="/profile/setup" element={<ProtectedRoute requireProfile={false}><ProfileSetupPage /></ProtectedRoute>} />
+
         {/* Authenticated app shell */}
         <Route
           element={
@@ -34,33 +38,23 @@ function App() {
             </Layout>
           }
         >
-          {/* Main Feed */}
-          <Route
-            path="/feed"
-            element={
-              <ProtectedRoute>
+          {/* Authentication */}
+          <Route path="/auth" element={<AuthPage />} />
+
+          <Route element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
+            <Route path="/feed" element={
                 <HomePage
                   searchQuery={globalSearch}
                   activeVillage={activeVillage}
                 />
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Listing Details */}
-          <Route path="/listings/:id" element={<ListingDetailPage />} />
-
-          {/* Create New Listing */}
-          <Route path="/create-listing" element={<CreateListingPage />} />
-
-          {/* Authentication */}
-          <Route path="/auth" element={<AuthPage />} />
-
-          {/* Real-time / Mock Chat */}
-          <Route path="/chat" element={<ChatPage />} />
-
-          {/* User Profile & My Ads */}
-          <Route path="/profile" element={<ProfilePage />} />
+            } />
+            <Route path="/listings/:id" element={<ListingDetailPage />} />
+            <Route path="/create-listing" element={<CreateListingPage />} />
+            <Route path="/chat" element={<ChatPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/profile/edit" element={<EditProfilePage />} />
+            <Route path="/profile/:id" element={<ProfilePage />} />
+          </Route>
 
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/feed" replace />} />

@@ -162,7 +162,7 @@ export default function Navbar({ onSearch, activeVillage, onSelectVillage }: Nav
                   <div className="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50 animate-slide-in-top">
                     <div className="px-4 py-2 border-b border-gray-100">
                       <p className="text-xs font-bold text-gray-900 truncate">{user.name}</p>
-                      <p className="text-[11px] text-gray-500 truncate">{user.village || 'Rampur'} • {user.role || 'Member'}</p>
+                      <p className="text-[11px] text-gray-500 truncate">{user.village || 'Village pending'} • {user.role || 'Member'}</p>
                     </div>
                     <Link
                       to="/profile"
@@ -180,8 +180,8 @@ export default function Navbar({ onSearch, activeVillage, onSelectVillage }: Nav
                     </Link>
                     <div className="border-t border-gray-100 my-1"></div>
                     <button
-                      onClick={() => {
-                        logout();
+                      onClick={async () => {
+                        await logout();
                         setShowUserMenu(false);
                         navigate('/auth');
                       }}

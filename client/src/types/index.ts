@@ -10,10 +10,37 @@ export interface User {
   distance?: number;
   avatar?: string;
   verified?: boolean;
+  profileComplete?: boolean;
   rating?: number;
   reviewsCount?: number;
   memberSince?: string;
   bio?: string;
+}
+
+export interface ApiPublicProfile {
+  id: number;
+  full_name: string;
+  village_name: string;
+  bio: string | null;
+  profile_picture_url: string | null;
+  email_verified: boolean;
+  profile_complete: boolean;
+  created_at: string;
+}
+
+export interface ApiUser extends ApiPublicProfile {
+  email: string | null;
+  phone_number: string | null;
+}
+
+export interface ApiResponse<T> {
+  data: T;
+}
+
+export interface ProfileDetails {
+  full_name: string;
+  village_name: string;
+  bio: string;
 }
 
 export interface Category {
@@ -33,7 +60,30 @@ export interface Village {
 
 export type ListingType = 'sell' | 'buy';
 
-export type ListingStatus = 'active' | 'sold' | 'expired';
+export type ListingStatus = 'active' | 'inactive' | 'sold' | 'expired';
+
+export interface ApiProfileListing {
+  id: number;
+  title: string;
+  listing_type: ListingType;
+  price: number | null;
+  price_unit: string | null;
+  images: string[];
+  status: ListingStatus;
+  created_at: string;
+}
+
+export interface ProfileListing {
+  id: string;
+  title: string;
+  listing_type: ListingType;
+  price: number | null;
+  price_unit?: string;
+  image?: string;
+  status: ListingStatus;
+  created_at: string;
+  detailPath?: string;
+}
 
 export interface Listing {
   id: string;

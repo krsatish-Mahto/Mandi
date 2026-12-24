@@ -93,12 +93,12 @@ export default function LandingPage() {
             <a href="#how-it-works" className="text-gray-200 hover:text-green-400 transition-colors">How it Works</a>
             <a href="#features" className="text-gray-200 hover:text-green-400 transition-colors">Features</a>
             <a href="#categories" className="text-gray-200 hover:text-green-400 transition-colors">Categories</a>
-            <Link to="/auth?tab=phone" className="text-gray-200 hover:text-green-400 transition-colors">Browse Market</Link>
+            <Link to="/auth?tab=email" className="text-gray-200 hover:text-green-400 transition-colors">Browse Market</Link>
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3">
             <Link
-              to="/auth?tab=phone"
+              to="/auth?tab=email"
               className="border-2 border-green-400 text-green-400 hover:bg-gray-800 font-semibold text-xs sm:text-sm py-1.5 sm:py-2 px-3 sm:px-5 rounded-full transition-colors"
             >
               Sign In
@@ -144,7 +144,7 @@ export default function LandingPage() {
                 Sign Up Free →
               </Link>
               <Link
-                to="/auth?tab=phone"
+                to="/auth?tab=email"
                 className="border-2 border-primary text-primary hover:bg-white font-semibold py-3 px-8 rounded-full transition-colors text-base"
               >
                 Sign In
@@ -392,7 +392,7 @@ export default function LandingPage() {
               Sign Up Free
             </Link>
             <Link
-              to="/auth?tab=phone"
+              to="/auth?tab=email"
               className="border-2 border-white/70 text-white hover:bg-white/10 font-semibold py-3 px-8 rounded-full transition-colors text-base"
             >
               Sign In
@@ -430,7 +430,7 @@ export default function LandingPage() {
                 <li><a href="#how-it-works" className="hover:text-green-400 text-gray-400">How it Works</a></li>
                 <li><a href="#features" className="hover:text-green-400 text-gray-400">Features</a></li>
                 <li><a href="#categories" className="hover:text-green-400 text-gray-400">Categories</a></li>
-                <li><Link to="/auth?tab=phone" className="hover:text-green-400 text-gray-400">Browse the Market</Link></li>
+                <li><Link to="/auth?tab=email" className="hover:text-green-400 text-gray-400">Browse the Market</Link></li>
               </ul>
             </div>
 
@@ -448,7 +448,6 @@ export default function LandingPage() {
               <h5 className="text-white font-semibold text-sm mb-3">Get Started</h5>
               <ul className="space-y-2 text-xs text-gray-400">
                 <li><Link to="/auth?tab=register" className="hover:text-green-400 text-gray-400">Create Free Account</Link></li>
-                <li><Link to="/auth?tab=phone" className="hover:text-green-400 text-gray-400">Sign In (Mobile OTP)</Link></li>
                 <li><Link to="/auth?tab=email" className="hover:text-green-400 text-gray-400">Sign In (Email)</Link></li>
                 <li><Link to="/create-listing" className="hover:text-green-400 text-gray-400">+ Post Free Listing</Link></li>
               </ul>

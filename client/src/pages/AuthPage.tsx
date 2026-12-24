@@ -1,17 +1,21 @@
-import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import PhoneAuth from '../components/Auth/PhoneAuth';
-import EmailLogin from '../components/Auth/EmailLogin';
-import RegisterForm from '../components/Auth/RegisterForm';
-
-type AuthTab = 'phone' | 'email' | 'register';
-
-const parseTab = (tab: string | null): AuthTab | null =>
-  tab === 'phone' || tab === 'email' || tab === 'register' ? tab : null;
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import EmailPasswordForm from '../components/Auth/EmailPasswordForm';
+import { useAuth } from '../hooks/useAuth';
 
 export default function AuthPage() {
-  const [searchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState<AuthTab>(() => parseTab(searchParams.get('tab')) ?? 'phone');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const { isAuthenticated, loading, error, user } = useAuth();
+  const activeTab = searchParams.get('tab') === 'register' ? 'register' : 'email';
+  const from = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from;
+
+  if (loading) return <div className="py-16 text-center" role="status">Checking your session...</div>;
+  if (isAuthenticated) {
+    if (!user?.profileComplete) return <Navigate to="/profile/setup" replace />;
+    const target = from?.pathname && from.pathname.startsWith('/') && !from.pathname.startsWith('//') && from.pathname !== '/auth'
+      ? `${from.pathname}${from.search ?? ''}${from.hash ?? ''}` : '/feed';
+    return <Navigate to={target} replace />;
+  }
 
   return (
     <div className="min-h-[calc(100vh-80px)] flex items-center justify-center py-8 px-4 sm:px-6 lg:px-8 bg-gray-50">
@@ -66,7 +70,7 @@ export default function AuthPage() {
               Welcome to Mandi
             </h3>
             <p className="text-xs sm:text-sm text-gray-500 mt-1">
-              Select login method or register your village profile
+              Sign in or create an account with your email address
             </p>
           </div>
 
@@ -74,44 +78,32 @@ export default function AuthPage() {
           <div className="flex p-1 bg-gray-100 rounded-xl mb-6">
             <button
               type="button"
-              onClick={() => setActiveTab('phone')}
-              className={`flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all ${
-                activeTab === 'phone'
-                  ? 'bg-white text-primary shadow-xs'
-                  : 'text-gray-500 hover:text-gray-800'
-              }`}
-            >
-              📱 Mobile OTP
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('email')}
+              onClick={() => setSearchParams({ tab: 'email' }, { replace: true, state: location.state })}
               className={`flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all ${
                 activeTab === 'email'
                   ? 'bg-white text-primary shadow-xs'
                   : 'text-gray-500 hover:text-gray-800'
               }`}
             >
-              ✉️ Email
+              Sign In
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('register')}
+              onClick={() => setSearchParams({ tab: 'register' }, { replace: true, state: location.state })}
               className={`flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all ${
                 activeTab === 'register'
                   ? 'bg-white text-primary shadow-xs'
                   : 'text-gray-500 hover:text-gray-800'
               }`}
             >
-              📝 Register
+              Register
             </button>
           </div>
 
           {/* Active Tab Component */}
           <div className="min-h-[260px]">
-            {activeTab === 'phone' && <PhoneAuth />}
-            {activeTab === 'email' && <EmailLogin />}
-            {activeTab === 'register' && <RegisterForm />}
+            {error && <p className="form-error mb-4" role="alert">{error}</p>}
+            <EmailPasswordForm key={activeTab} mode={activeTab === 'register' ? 'register' : 'login'} />
           </div>
 
           <div className="mt-6 pt-4 border-t border-gray-100 text-center">

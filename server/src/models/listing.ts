@@ -1,0 +1,180 @@
+import { z } from 'zod';
+import { db } from '../config/db.js';
+import { ApiError } from '../middleware/error.js';
+
+const category = z.enum(['produce', 'vegetables', 'fruits', 'dairy', 'livestock', 'seeds', 'equipment', 'services', 'other']);
+const listingType = z.enum(['sell', 'buy']);
+const status = z.enum(['active', 'inactive', 'sold', 'expired']);
+
+export interface Listing {
+  id: number;
+  user_id: number;
+  title: string;
+  description: string | null;
+  category: z.infer<typeof category>;
+  listing_type: z.infer<typeof listingType>;
+  quantity: string | null;
+  unit: string | null;
+  price: number | null;
+  price_unit: string | null;
+  price_negotiable: boolean;
+  images: string[];
+  village_name: string;
+  latitude: number | null;
+  longitude: number | null;
+  status: z.infer<typeof status>;
+  is_deleted: boolean;
+  views: number;
+  created_at: string;
+  updated_at: string;
+  expires_at: string;
+}
+
+type ListingRow = Omit<Listing, 'images' | 'price_negotiable' | 'is_deleted'> & {
+  images: string;
+  price_negotiable: number;
+  is_deleted: number;
+};
+
+export const listingCreateSchema = z.object({
+  title: z.string().trim().min(1).max(255),
+  description: z.string().trim().nullable().optional(),
+  category,
+  listing_type: listingType,
+  quantity: z.string().trim().min(1).max(100).nullable().optional(),
+  unit: z.string().trim().min(1).max(50).nullable().optional(),
+  price: z.number().finite().positive().nullable().optional(),
+  price_unit: z.string().trim().min(1).max(50).nullable().optional(),
+  price_negotiable: z.boolean().default(true),
+  images: z.array(z.string().trim().min(1).max(2048)).max(5).default([]),
+  village_name: z.string().trim().min(1).max(255),
+  latitude: z.number().finite().min(-90).max(90).nullable().optional(),
+  longitude: z.number().finite().min(-180).max(180).nullable().optional(),
+}).strict();
+
+export const listingUpdateSchema = listingCreateSchema.omit({ images: true }).partial().extend({
+  status: status.optional(),
+}).refine((data) => Object.values(data).some((value) => value !== undefined), 'Provide at least one listing field');
+
+const transitions: Record<Listing['status'], readonly Listing['status'][]> = {
+  active: ['inactive', 'sold'],
+  inactive: ['active'],
+  sold: [],
+  expired: ['active'],
+};
+
+function decodeListing(row: ListingRow): Listing {
+  return {
+    ...row,
+    images: JSON.parse(row.images) as string[],
+    price_negotiable: Boolean(row.price_negotiable),
+    is_deleted: Boolean(row.is_deleted),
+  };
+}
+
+function readListing(id: number): Listing | undefined {
+  const row = db.prepare('SELECT * FROM listings WHERE id = ? AND is_deleted = 0').get(id) as ListingRow | undefined;
+  return row && decodeListing(row);
+}
+
+export function expireListings(now = new Date()): number {
+  const timestamp = now.toISOString();
+  const result = db.prepare(`
+    UPDATE listings SET status = 'expired', updated_at = ?
+    WHERE is_deleted = 0 AND status IN ('active', 'inactive')
+      AND julianday(expires_at) <= julianday(?)
+  `).run(timestamp, timestamp);
+  return Number(result.changes);
+}
+
+export function getAllListings(limit = -1, offset = 0): Listing[] {
+  expireListings();
+  const rows = db.prepare(`
+    SELECT * FROM listings WHERE is_deleted = 0 AND status = 'active'
+    ORDER BY created_at DESC, id DESC
+    LIMIT ? OFFSET ?
+  `).all(limit, offset) as unknown as ListingRow[];
+  return rows.map(decodeListing);
+}
+
+export function getListingPage(page: number, limit: number): { listings: Listing[]; total: number; page: number; limit: number } {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const listings = getAllListings(limit, (page - 1) * limit);
+    const { total } = db.prepare("SELECT COUNT(*) AS total FROM listings WHERE is_deleted = 0 AND status = 'active'").get() as { total: number };
+    db.exec('COMMIT');
+    return { listings, total, page, limit };
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+export function getListingById(id: number): Listing | undefined {
+  expireListings();
+  return readListing(id);
+}
+
+export function getListingsByUser(userId: number): Listing[] {
+  expireListings();
+  const rows = db.prepare(`
+    SELECT * FROM listings WHERE user_id = ? AND is_deleted = 0
+    ORDER BY created_at DESC, id DESC
+  `).all(userId) as unknown as ListingRow[];
+  return rows.map(decodeListing);
+}
+
+export function createListing(userId: number, input: unknown): Listing {
+  const data = listingCreateSchema.parse(input);
+  const row = db.prepare(`
+    INSERT INTO listings (user_id, title, description, category, listing_type, quantity, unit,
+      price, price_unit, price_negotiable, images, village_name, latitude, longitude)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *
+  `).get(userId, data.title, data.description ?? null, data.category, data.listing_type,
+    data.quantity ?? null, data.unit ?? null, data.price ?? null, data.price_unit ?? null,
+    Number(data.price_negotiable), JSON.stringify(data.images), data.village_name,
+    data.latitude ?? null, data.longitude ?? null) as ListingRow;
+  return decodeListing(row);
+}
+
+export function updateListing(id: number, input: unknown): Listing | undefined {
+  const changes = listingUpdateSchema.parse(input);
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const now = new Date();
+    expireListings(now);
+    const current = readListing(id);
+    if (!current) {
+      db.exec('COMMIT');
+      return undefined;
+    }
+    const next = { ...current };
+    const definedChanges = Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined));
+    Object.assign(next, definedChanges);
+    if (next.status !== current.status && !transitions[current.status].includes(next.status)) {
+      throw new ApiError(400, `Cannot change listing status from ${current.status} to ${next.status}`);
+    }
+    const expiresAt = current.status === 'expired' && next.status === 'active'
+      ? new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString()
+      : current.expires_at;
+    const row = db.prepare(`
+      UPDATE listings SET title = ?, description = ?, category = ?, listing_type = ?, quantity = ?,
+        unit = ?, price = ?, price_unit = ?, price_negotiable = ?, village_name = ?, latitude = ?,
+        longitude = ?, status = ?, expires_at = ?, updated_at = ? WHERE id = ? RETURNING *
+    `).get(next.title, next.description, next.category, next.listing_type, next.quantity,
+      next.unit, next.price, next.price_unit, Number(next.price_negotiable), next.village_name,
+      next.latitude, next.longitude, next.status, expiresAt, now.toISOString(), id) as ListingRow;
+    db.exec('COMMIT');
+    return decodeListing(row);
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+export function deleteListing(id: number): boolean {
+  const result = db.prepare(`
+    UPDATE listings SET is_deleted = 1, updated_at = ? WHERE id = ? AND is_deleted = 0
+  `).run(new Date().toISOString(), id);
+  return result.changes > 0;
+}

@@ -10,6 +10,7 @@ export const db = new DatabaseSync(env.DB_PATH);
 
 db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA foreign_keys = ON;');
+db.exec('PRAGMA busy_timeout = 5000;');
 
 const NOW = "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))";
 
@@ -134,3 +135,23 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read);
 `);
+
+// Migration 1: persist revoked JWTs through server restarts.
+db.exec('BEGIN IMMEDIATE');
+try {
+  const version = db.prepare('PRAGMA user_version').get() as { user_version: number };
+  if (version.user_version === 0) {
+    db.exec(`
+      CREATE TABLE revoked_tokens (
+        token_hash TEXT PRIMARY KEY,
+        expires_at INTEGER NOT NULL
+      );
+      CREATE INDEX idx_revoked_tokens_expiry ON revoked_tokens(expires_at);
+      PRAGMA user_version = 1;
+    `);
+  }
+  db.exec('COMMIT');
+} catch (error) {
+  db.exec('ROLLBACK');
+  throw error;
+}

@@ -1,6 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
-import env from '../config/env.js';
+import { verifyToken } from '../services/jwt.js';
 import { ApiError } from './error.js';
 
 export interface AuthUser {
@@ -14,6 +13,7 @@ declare global {
   namespace Express {
     interface Request {
       user?: AuthUser;
+      authToken?: { value: string; expiresAt: number };
     }
   }
 }
@@ -23,10 +23,11 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) throw new ApiError(401, 'Authentication required');
   try {
-    const payload = jwt.verify(token, env.JWT_SECRET) as unknown as { sub: number; email: string | null; phone_number: string | null };
-    req.user = { id: Number(payload.sub), email: payload.email, phone_number: payload.phone_number };
-    next();
+    const { expiresAt, ...user } = verifyToken(token);
+    req.user = user;
+    req.authToken = { value: token, expiresAt };
   } catch {
     throw new ApiError(401, 'Invalid or expired token');
   }
+  next();
 }

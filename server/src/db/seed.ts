@@ -18,7 +18,7 @@ async function seed(): Promise<void> {
     try {
       const account = db.prepare(`
         INSERT INTO users (email, password_hash, full_name, village_name, email_verified, profile_complete)
-        VALUES (?, ?, 'Mandi Demo', 'Demo Village', 1, 1)
+        VALUES (?, ?, 'Mandi Demo', 'Demo Village', 1, 0)
         ON CONFLICT(email) DO NOTHING
       `).run(email, passwordHash);
 

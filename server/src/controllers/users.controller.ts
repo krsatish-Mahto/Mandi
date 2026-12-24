@@ -1,59 +1,72 @@
-import type { Request, Response } from 'express';
-import { z } from 'zod';
-import { db } from '../config/db.js';
+import type { Request, Response, NextFunction } from 'express';
 import { ApiError, asyncHandler, ok } from '../middleware/error.js';
-import { findUserById } from '../models/user.js';
+import { getListingsByUser } from '../models/listing.js';
+import { getUser, hasCompleteProfile, profileEditSchema, serializeOwnUser, updateUser, type User } from '../models/user.js';
+import { removeStoredImage, storeImages } from '../services/images.js';
+import { serializeListing } from './listings.controller.js';
 
-function listingRow(id: number) {
-  const row = db.prepare(`SELECT * FROM listings WHERE id = ? AND is_deleted = 0`).get(id) as
-    | Record<string, unknown>
-    | undefined;
-  if (!row) throw new ApiError(404, 'Listing not found');
-  return row;
+function profileId(req: Request): number {
+  const id = Number(req.params.id);
+  if (!/^[1-9]\d*$/.test(req.params.id) || !Number.isSafeInteger(id)) {
+    throw new ApiError(400, 'Invalid user ID');
+  }
+  return id;
 }
 
-function serializeListing(row: Record<string, unknown>, seller?: Record<string, unknown>) {
-  const owner = seller ?? findUserById(Number(row.user_id));
-  return {
-    id: row.id,
-    user_id: row.user_id,
-    title: row.title,
-    description: row.description,
-    category: row.category,
-    listing_type: row.listing_type,
-    quantity: row.quantity,
-    unit: row.unit,
-    price: row.price,
-    price_unit: row.price_unit,
-    price_negotiable: !!row.price_negotiable,
-    images: JSON.parse(String(row.images || '[]')) as string[],
-    village_name: row.village_name,
-    latitude: row.latitude,
-    longitude: row.longitude,
-    status: row.status,
-    views: row.views,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
-    expires_at: row.expires_at,
-    seller: owner
-      ? {
-          id: owner.id,
-          full_name: owner.full_name,
-          village_name: owner.village_name,
-          profile_picture_url: owner.profile_picture_url,
-          phone_number: owner.phone_number,
-          bio: owner.bio,
-        }
-      : null,
-  };
+function getActiveUser(id: number): User {
+  const user = getUser(id);
+  if (!user || !user.is_active) throw new ApiError(404, 'User not found');
+  return user;
 }
 
-export const getUserListings = asyncHandler(async (req: Request, res: Response) => {
-  const userId = Number(req.params.id);
-  const rows = db
-    .prepare(`SELECT * FROM listings WHERE user_id = ? AND is_deleted = 0 ORDER BY created_at DESC`)
-    .all(userId) as Record<string, unknown>[];
-  ok(res, rows.map((r) => serializeListing(r)));
+export function requireProfileOwner(req: Request, _res: Response, next: NextFunction): void {
+  const id = profileId(req);
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+  if (req.user.id !== id) throw new ApiError(403, 'You can only edit your own profile');
+  next();
+}
+
+export const getUserProfile = asyncHandler((req: Request, res: Response) => {
+  const user = getActiveUser(profileId(req));
+  ok(res, {
+    id: user.id,
+    full_name: user.full_name,
+    village_name: user.village_name,
+    bio: user.bio,
+    profile_picture_url: user.profile_picture_url,
+    email_verified: !!user.email_verified,
+    profile_complete: hasCompleteProfile(user),
+    created_at: user.created_at,
+  });
 });
 
-export { listingRow, serializeListing };
+export const updateUserProfile = asyncHandler((req: Request, res: Response) => {
+  const changes = profileEditSchema.parse(req.body);
+  const user = updateUser(req.user!.id, changes);
+  if (!user) throw new ApiError(404, 'User not found');
+  ok(res, serializeOwnUser(user), 'Profile updated');
+});
+
+export const uploadProfilePicture = asyncHandler(async (req: Request, res: Response) => {
+  const file = req.file;
+  if (!file) throw new ApiError(400, 'Upload a profile picture in the image field');
+
+  const [image] = await storeImages([file]);
+  let user: User | undefined;
+  try {
+    user = updateUser(req.user!.id, { profile_picture_url: image.url });
+    if (!user) throw new ApiError(404, 'User not found');
+  } catch (error) {
+    // Only delete the new upload if its database update failed.
+    await removeStoredImage(image);
+    throw error;
+  }
+  ok(res, serializeOwnUser(user), 'Profile picture uploaded', 201);
+});
+
+export const getUserListings = asyncHandler(async (req: Request, res: Response) => {
+  const userId = profileId(req);
+  const owner = getActiveUser(userId);
+  const rows = getListingsByUser(userId);
+  ok(res, rows.map((r) => serializeListing(r, owner)));
+});

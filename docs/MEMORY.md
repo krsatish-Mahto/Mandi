@@ -30,7 +30,7 @@
 | Frontend | React 19 + Vite 8 + react-router-dom v7 + TailwindCSS v4 (@tailwindcss/postcss), axios, socket.io-client, oxlint for lint |
 | Backend | Node.js with `node:sqlite` (verified on Node 24), Express + TypeScript, Socket.IO, JWT, bcryptjs, tsx for development |
 | Database | SQLite for the pilot. Revisit PostgreSQL after the pilot. |
-| Auth | Phone OTP (Twilio) + Email OTP (Nodemailer) + email/password; JWT 24h |
+| Auth | Email/password only with bcryptjs; JWT 24h |
 
 ## 3. Decision Log
 
@@ -42,13 +42,24 @@
 | 2026-10-17 | MVP runs entirely on mock data + localStorage until backend exists | UI-first development |
 | 2026-10-17 | `MEMORY.md` + `RULES.md` serve AI coding assistants | Consistent agent behavior |
 | 2026-12-12 | User approved SQLite for the pilot | Continue with the existing SQLite backend and revisit PostgreSQL after the pilot |
+| 2026-12-22 | User approved email and password only for password registration | Complete the profile separately after registration |
+| 2026-12-22 | User selected a minimum password length of 8 characters | Registration accepts passwords of 8 or more characters within bcrypt's 72-byte limit |
+| 2026-12-22 | User deferred Clerk and selected email/password only | Keep the existing Express/SQLite JWT authentication; defer OTP sign-in and email ownership verification |
+| 2026-12-22 | Use local image storage with Multer and Sharp | Validate and rebuild JPEG, PNG, WebP and GIF images, strip metadata, and enforce 5 MB and 25 megapixel limits |
+| 2026-12-22 | Use Playwright Core as a client test-only dependency | Run repeatable profile-flow integration tests with the installed Chrome browser and temporary data |
 
 ## 4. Current State (what works)
 
-- Frontend UI complete against mock data (`client/src/data/mockData.ts`) — no real API calls yet.
-- Pages: Home feed (filters, search, sort), Listing detail (gallery, comments w/ mock replies, seller card), Create listing (mock save → localStorage), Chat (mock auto-reply), Profile, Auth (mock: any 6-digit OTP; email login demo accounts).
-- Auth hook `useAuth()` stores token+user in localStorage for all mock flows.
-- The local API has health, registration, password login, current user, refresh, development OTP, image upload, and user-listings routes. The client still uses mock flows.
+- Marketplace feed, listing creation and chat still use mock data (`client/src/data/mockData.ts`). Authentication, profile views and profile updates use real API calls.
+- Pages: Home feed (filters, search, sort), Listing detail (gallery, comments w/ mock replies, seller card), Create listing (mock save → localStorage), Chat (mock auto-reply), Profile, Edit Profile, mandatory Profile Setup and email/password Auth.
+- AuthProvider and `useAuth()` share authentication state. They persist the token, restore the current user through the API, clear expired or rejected sessions, and call the logout endpoint.
+- Incomplete profiles must complete `/profile/setup` before accessing protected marketplace pages. `userService` saves name, village, bio and profile pictures through the actual profile APIs. Server-confirmed profile updates refresh the shared auth state and completed profiles proceed to `/feed`.
+- `/profile` and `/profile/:id` load real public profiles and user listings. Owner details and actions are displayed only to the profile owner. The view preserves locally created prototype ads and navigation from mock sellers during the listing migration. `/profile/edit` loads the current user's data, uses the shared profile form to save details and photo changes, and redirects to the updated profile with success feedback.
+- `useUser` shares public profiles and listings in a 60-second memory cache, deduplicates requests and refreshes after profile updates or stale navigation/focus. `useProfile` refreshes and updates the authenticated account through `userService`, including photo uploads. Private account fields remain in auth state and are excluded from the public cache.
+- The local API has health, email/password registration and login, current user, refresh, logout, public user profiles, owner-only profile edits and picture uploads, generic image upload, and user-listings routes. OTP sign-in endpoints are removed. Password registration leaves email verification and profile completion pending. Refresh and logout revoke JWTs in SQLite schema version 1 and disconnect the corresponding Socket.IO session. HTTP and Socket.IO share the HS256 verifier, tokens expire after 24 hours by default, and production requires an explicit secret of at least 32 bytes.
+- Profile and generic uploads share image validation and local storage in `server/src/services/images.ts`. Files are decoded and re-encoded using Sharp before publication. The `resolveImageUrl` client helper resolves relative upload URLs against the API origin.
+- The backend listing model provides validated CRUD queries over SQLite, with active-only feed results, non-deleted owner listings, soft deletion, and status transitions. Active and paused listings expire after 30 days through startup, periodic and query-time checks. Reactivating an expired listing renews its deadline. Sold listings are terminal. The existing user-listings endpoint uses the model.
+- Listing CRUD HTTP routes are available at `/api/listings` and `/api/listings/:id`. The feed uses SQLite pagination with a default of 20 and maximum of 100 items per page. Detail and mutation responses contain `data.listing`; feed responses contain `data.listings`, `total`, `page` and `limit` within `data`. Creation requires a complete profile and derives the owner from the authenticated user. Updates and deletes enforce ownership. The existing `/api/users/:id/listings` response remains an array within `data`.
 - Mock storage keys: `mandi_mock_listings`, `mandi_mock_comments`, plus `token` / `user`.
 - **All source is TS/TSX** — 22 files migrated, shared types in `client/src/types/index.ts`.
 - Tailwind v4 wired via `@config "../tailwind.config.ts"` in `src/index.css` (custom tokens verified generating in build output).
@@ -59,10 +70,10 @@
 | # | Module | Status |
 |---|--------|--------|
 | 1 | Frontend setup (now TS) | ✅ Done |
-| 2 | DB & Backend setup | **In progress** |
-| 3 | Auth (OTP + JWT) | Partial backend implementation |
-| 4 | User Profile | ⬜ Todo |
-| 5 | Listings CRUD | ⬜ Todo |
+| 2 | DB & Backend setup | Done |
+| 3 | Auth (email/password + JWT) | Done |
+| 4 | User Profile | Done |
+| 5 | Listings CRUD | In progress |
 | 6 | Search & Filters | ⬜ Todo |
 | 7 | Comments + Interested | ⬜ Todo |
 | 8 | Direct Chat (Socket.io, seen status) | ⬜ Todo |
@@ -71,15 +82,15 @@
 ## 6. Known Gotchas / Debt
 
 - **Tailwind v4** — theme tokens are defined in `client/tailwind.config.ts` (full *replace*, not extend — add every used shade explicitly) and loaded via `@config` in `src/index.css`. Custom classes used: `xs:` breakpoint, `aspect-16/10`, `line-clamp-2`, `shadow-xs/xl`, colors: primary/dark/success…
-- **oxlint (not ESLint)** is the linter: `npm run lint --workspace=client`. 3 pre-existing purity warnings (Date.now in render/effect) are known and tolerated.
+- **oxlint (not ESLint)** is the linter: `npm run lint --workspace=client`. Two existing warnings in Footer and ListingDetailPage are known and tolerated.
 - Typecheck: `npm run typecheck --workspace=client` (`tsc --noEmit`, strict mode).
-- The client has no test script and the server test script is a placeholder. Add checks alongside the modules they cover.
+- `npm test` runs the client user-service cache regression test and the server authentication, user-model and profile-endpoint integration tests, using temporary SQLite data for backend checks. `npm run test:profile` runs the isolated Playwright Core browser integration test with installed Chrome (or `MANDI_CHROME_PATH`). Add checks alongside the modules they cover.
 - The backend loads the root `.env` during npm workspace startup. Environment variables and an existing `server/.env` take precedence. Relative `DB_PATH` values resolve from `server/`. Vite reads frontend overrides (`VITE_API_URL` and `VITE_SOCKET_URL`) from `client/.env.local`.
 - A previous session had *claimed* the TS migration in this file while all sources were still JSX — always verify claims against the filesystem.
 
 ## 7. Next Steps (in order)
 
-1. **Module 2 — Database and backend setup:** Resume at task 2.6 in `docs/tasks.md` to verify development startup, health, CORS, and seeding from a fresh checkout.
+1. **Module 5 — Listings CRUD:** Task 5.2 is complete. Resume at task 5.3 in `docs/tasks.md` (image upload for listings). Reuse the shared image storage service and listing model.
 2. Work through one subtask at a time. Ask the user about unclear requirements or implementation choices before starting work that depends on the answer. Record verification and update progress after each subtask.
 3. Follow the module sequence in `docs/tasks.md` (Auth → Profile → Listings → Search → Comments → Chat → Notifications → pilot readiness).
 
@@ -94,4 +105,4 @@
 
 ---
 
-*Last updated: 2026-12-12 — completed task 2.5, organized the backend, and verified routes and sockets against temporary SQLite storage.*
+*Last updated: 2026-12-23 — completed task 5.2. The listing API integration test verified paginated feed, profile guard, ownership enforcement, validation, status changes, expiration and soft deletion. All seven client and backend tests, client typecheck, lint and both builds passed with two existing lint warnings.*

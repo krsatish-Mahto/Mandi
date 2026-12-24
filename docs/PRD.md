@@ -53,8 +53,7 @@ Net result: **wasted money, wasted time, missed opportunities.**
 ## 5. User Stories (MVP)
 
 Authentication:
-- As a villager, I can sign up with just my **10-digit mobile number + OTP** (no passwords required).
-- As a user, I can instead use **email/password** or **email OTP** if I don't want to use my phone.
+- As a user, I can register and sign in using my **email and password**.
 
 Profile:
 - After auth, I must complete a profile (**name, village, bio, photo**) before posting.
@@ -82,8 +81,8 @@ Notifications:
 ## 6. Feature Requirements — MVP Scope
 
 ### 6.1 Auth (Module 3)
-- Phone OTP (primary), Email OTP, Email/password registration+login; JWT (24h) with refresh.
-- OTP: 6 digits, 5-min expiry, max 3 attempts, rate-limited.
+- Email/password registration and login; JWT (24h) with refresh and logout.
+- Registration requires a password of at least 8 characters. OTP, email ownership verification, password recovery and Clerk are deferred.
 
 ### 6.2 Profile (Module 4)
 - Mandatory profile setup after first login (name, village, bio, photo).
@@ -121,7 +120,7 @@ Notifications:
 | Availability | 99%+ on Railway/Render hosting tier; DB backups |
 | Language | UI first in Hindi-English mix; code in **TypeScript** |
 | scalability (Phase 1) | Single Postgres instance, ~500 users, 1–2 villages |
-| Security | JWT auth, hashed passwords (bcrypt), OTP rate limiting, parameterized SQL, CORS restricted |
+| Security | JWT auth, hashed passwords (bcrypt), parameterized SQL, CORS restricted |
 | Low bandwidth | Mobile-first pages < 200 KB JS gzip initial load, lazy images |
 
 ---
@@ -140,7 +139,7 @@ Notifications:
 
 - Users are on Android mobile browsers mainly; desktop secondary.
 - Village picker initially manual (dropdown of cluster villages); GPS is enhancement.
-- SMS/email delivery via Twilio/Nodemailer — needs provider keys; dev mode can print OTP to console.
+- Email ownership verification and password recovery are deferred.
 - No KYC in MVP; verification is a manual "Verified Village Member" badge (Phase 2).
 
 ---

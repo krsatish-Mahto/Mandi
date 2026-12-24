@@ -9,43 +9,23 @@ This document outlines the complete user journeys, workflows, and interaction pa
 ## 1. User Onboarding Flow
 
 ### Step 1: Authentication
-User chooses authentication method:
+User chooses email/password sign-in or registration:
 
 ```
 ┌──────────────────────────────────────────┐
-│         Authentication Choice            │
+│         Email & Password                 │
 └──────────────┬───────────────────────────┘
                │
-    ┌──────────┼──────────┬────────────┐
-    ▼          ▼          ▼            ▼
-┌────────┐ ┌────────┐ ┌────────┐ ┌──────────┐
-│ Phone  │ │ Email  │ │ Email  │ │ Register │
-│  OTP   │ │  OTP   │ │/Pass   │ │ New User │
-└────────┘ └────────┘ └────────┘ └──────────┘
-```
-
-**Phone OTP Flow:**
-```
-1. Enter phone number
-2. Receive OTP via SMS
-3. Verify OTP
-4. Proceed to profile setup
-```
-
-**Email OTP Flow:**
-```
-1. Enter email
-2. Receive OTP via email
-3. Verify OTP
-4. Proceed to profile setup
+       ┌───────┴────────┐
+       ▼                ▼
+   Sign In           Register
 ```
 
 **Email/Password Registration:**
 ```
 1. Enter email & password
 2. Create account
-3. Verify email
-4. Proceed to profile setup
+3. Proceed to profile setup (Module 4)
 ```
 
 **Email/Password Login:**
@@ -570,7 +550,7 @@ Seller can update:
 **So that** I can sell to nearby buyers without traveling to the market
 
 **Flow:**
-1. Sign up with phone OTP
+1. Sign up with email/password
 2. Complete profile (name, village, bio)
 3. Click "Create Listing"
 4. Select "Sell" → "Produce" → "Tomatoes"
@@ -713,7 +693,7 @@ Event: Buyer clicks "Interested"
 
 The Mandi platform provides a complete ecosystem for hyperlocal commerce:
 
-1. **Simple Onboarding:** Phone/Email authentication + profile setup
+1. **Simple Onboarding:** Email/password authentication + profile setup
 2. **Easy Listing Creation:** Multi-image upload from home page
 3. **Smart Discovery:** Distance-first filtering for local relevance
 4. **Rich Interactions:** Public comments + private chats (like Facebook)

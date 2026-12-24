@@ -16,7 +16,7 @@ Work on one numbered subtask at a time. Before starting it, confirm the scope wi
 - Verify the subtask against its checklist. Record the result, check off verified items, and report the next subtask before starting it. Leave unfinished and unverified items open.
 - Finish the module's completion check in the [implementation order](#recommended-implementation-order) before moving on, unless the user approves a change in order.
 
-**Current module:** 2, Database & Backend Setup. SQLite is approved for the pilot. Tasks 2.1 through 2.5 are complete. Next is [2.6, Set Up Development Environment](#26-set-up-development-environment).
+**Current module:** 5, Listings CRUD. Task 5.2 is complete. Next is [5.3, Backend - Image Upload for Listings](#53-backend---image-upload-for-listings).
 
 ---
 
@@ -25,10 +25,10 @@ Work on one numbered subtask at a time. Before starting it, confirm the scope wi
 | # | Module | Priority | Est. Hours | Status | Dependencies |
 |---|--------|----------|------------|--------|--------------|
 | 1 | Frontend Setup | High | 16 | Done | None |
-| 2 | Database & Backend Setup | High | 24 | In progress | None |
-| 3 | Authentication | High | 40 | Partial implementation | Database & Backend Setup, Frontend Setup |
-| 4 | User Profile | High | 32 | Todo | Authentication |
-| 5 | Listings (CRUD) | High | 48 | Todo | User Profile |
+| 2 | Database & Backend Setup | High | 24 | Done | None |
+| 3 | Authentication | High | 25 | Done | Database & Backend Setup, Frontend Setup |
+| 4 | User Profile | High | 32 | Done | Authentication |
+| 5 | Listings (CRUD) | High | 48 | In progress | User Profile |
 | 6 | Search & Filters | High | 40 | Todo | Listings |
 | 7 | Comments System | Medium | 36 | Todo | Listings |
 | 8 | Direct Chat | Medium | 60 | Todo | User Profile, Listings |
@@ -87,7 +87,7 @@ Work on one numbered subtask at a time. Before starting it, confirm the scope wi
 
 **Priority:** High  
 **Estimated Hours:** 24  
-**Status:** In progress
+**Status:** Done
 
 **Dependencies:** None
 
@@ -132,90 +132,74 @@ Work on one numbered subtask at a time. Before starting it, confirm the scope wi
 
 #### 2.6 Set Up Development Environment
 - [x] Configure `tsx watch` and the default backend port `5000`
-- [ ] Verify `GET /api/health` against the target database setup. The SQLite baseline passed a local smoke test.
-- [ ] Verify CORS from the actual Vite origin and document both service URLs
-- [ ] Add a working seed command and verify the setup from a fresh checkout
+- [x] Verify `GET /api/health` against the target database setup. The SQLite baseline passed a local smoke test.
+- [x] Verify CORS from the actual Vite origin and document both service URLs
+- [x] Add a working seed command and verify the setup from a fresh checkout
+- Verification on 2026-12-22. A clean export of the tracked files passed `npm ci`. With both default ports occupied, `npm run dev` started Vite on 5174 and the API on 15000 using a separate SQLite database. Health returned HTTP 200, CORS allowed the actual Vite origin and returned HTTP 204 for the login preflight, and an unlisted origin received no allow-origin header. The generated seed password authenticated successfully and a repeat seed left exactly two sample listings (buy and sell). Client typecheck, lint (three existing warnings), and both builds passed. The server lint script is a placeholder. Module 2's completion check passed.
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 2.2, 2.3
 
 ---
 
 ## 3. Authentication
 
-**Module Goal:** Implement phone OTP, email OTP, and email/password authentication  
+**Module Goal:** Implement email/password authentication
+
 **Priority:** High  
-**Estimated Hours:** 40  
-**Status:** Partial implementation
+**Estimated Hours:** 25
+
+**Status:** Done
 
 **Dependencies:** Database & Backend Setup (2), Frontend Setup (1)
 
-The backend has password registration and login, JWT handling, and development OTP endpoints. The browser still signs in with mock data. After Module 2, work through 3.4, 3.5, 3.1, 3.2, 3.3, 3.6, 3.7, then 3.8.
+The user confirmed email/password authentication with the existing Express, SQLite and JWT backend. Clerk and OTP sign-in are deferred. Registration creates an incomplete profile; email ownership verification and password recovery are deferred. Existing phone numbers may be used as contact details in later profile work.
 
 ### Sub-tasks
 
-#### 3.1 Backend - OTP Service Setup
-- [ ] Install OTP generation library (speakeasy or similar)
-- [ ] Set up SMS service (Twilio or similar for phone OTP)
-- [ ] Set up Email service (Nodemailer or SendGrid for email OTP)
-- [ ] Create OTP generation & expiration logic (6-digit code, 5-min expiry)
-- [ ] Verify the three-attempt limit, fix the one-hour resend limit, and restrict console OTP output to development
-- **Est. Hours:** 6 | **Priority:** High | **Dependencies:** 2.1, 2.3
-
-#### 3.2 Backend - Phone OTP Endpoints
-- [ ] POST /auth/phone/request - Generate & send OTP
-- [ ] POST /auth/phone/verify - Verify OTP & issue JWT token
-- [ ] Create OTP model/queries
-- [ ] Add validation for phone number format
-- [ ] Add error handling (invalid phone, expired OTP, etc.)
-- **Est. Hours:** 5 | **Priority:** High | **Dependencies:** 3.1, 2.4
-
-#### 3.3 Backend - Email OTP Endpoints
-- [ ] POST /auth/email/request - Generate & send OTP
-- [ ] POST /auth/email/verify - Verify OTP & issue JWT token
-- [ ] Create email OTP flow similar to phone
-- [ ] Add validation for email format
-- **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 3.1, 2.4
+#### 3.1–3.3 Backend - OTP Services and Endpoints
+- Deferred by user decision on 2026-12-22.
 
 #### 3.4 Backend - Email/Password Endpoints
-- [ ] POST /auth/register - Create user with email & password
-- [ ] POST /auth/login - Login with email & password
-- [ ] Install bcrypt for password hashing
-- [ ] Add password strength validation
-- [ ] Create JWT token generation & refresh logic
-- [ ] POST /auth/logout - Invalidate token
+Registration decision (2026-12-22): the user approved email and password only, followed by separate profile setup. Email ownership verification is deferred.
+- [x] POST /auth/register - Create user with email & password
+- [x] POST /auth/login - Login with email & password
+- [x] Use the installed bcryptjs for password hashing
+- [x] Add password strength validation (8-character minimum approved by the user)
+- [x] Create JWT token generation & refresh logic
+- [x] POST /auth/logout - Invalidate token
+- Verification on 2026-12-22. `npm run test --workspace=server` passed for registration, concurrent duplicate email prevention, incomplete profile creation, password hashing and validation, login, refresh rotation, expiry, logout, Socket.IO disconnection and rejected reconnect, token revocation after restart, and migration from schema version 0 with existing user data. Client typecheck, lint and both builds passed. Profile UI remains scheduled in Module 4.
 - **Est. Hours:** 6 | **Priority:** High | **Dependencies:** 2.4
 
 #### 3.5 Backend - JWT & Auth Middleware
-- [ ] Create JWT service (generate, verify, decode)
-- [ ] Create authentication middleware (verify JWT)
-- [ ] Create token refresh endpoint (POST /auth/refresh)
-- [ ] Add token expiration logic (24 hours)
-- [ ] Require an explicit JWT secret in production
-- [ ] Test JWT verification on protected routes
+- [x] Create JWT service (generate, verify, decode)
+- [x] Create authentication middleware (verify JWT)
+- [x] Create token refresh endpoint (POST /auth/refresh)
+- [x] Add token expiration logic (24 hours)
+- [x] Require an explicit JWT secret in production
+- [x] Test JWT verification on protected routes
+- Verification on 2026-12-22. Both server integration tests passed, including default 24-hour expiry, refresh and revocation, rejection of missing, malformed, expired, incorrectly signed and unsupported-algorithm tokens, invalid subjects and missing or inactive accounts on protected routes, Socket.IO disconnection on expiry, and production startup rejection for empty, placeholder or short secrets. A generated production secret passed configuration validation. Client typecheck, lint (three existing warnings), and both builds passed.
 - **Est. Hours:** 5 | **Priority:** High | **Dependencies:** 3.4
 
 #### 3.6 Frontend - Auth Pages & UI
-- [ ] Create AuthPage component with tabs (Phone, Email OTP, Email/Password)
-- [ ] Create PhoneOTPForm component
-- [ ] Create EmailOTPForm component
-- [ ] Create RegisterForm component
-- [ ] Create LoginForm component
-- [ ] Add form validation (client-side)
-- [ ] Add error message display
+- [x] Create AuthPage with email/password sign-in and registration tabs
+- [x] Create registration and login forms using the shared EmailPasswordForm component
+- [x] Add form validation (client-side)
+- [x] Add error message display
 - **Est. Hours:** 6 | **Priority:** High | **Dependencies:** 1
 
 #### 3.7 Frontend - Auth Service & Hooks
-- [ ] Create authService (API calls to backend)
-- [ ] Create useAuth hook (context-based auth state)
-- [ ] Implement token storage (localStorage)
-- [ ] Create auth interceptor for API requests (attach JWT)
-- [ ] Implement auto-logout on token expiration
+- [x] Create authService (API calls to backend)
+- [x] Create useAuth hook (context-based auth state)
+- [x] Implement token storage (localStorage)
+- [x] Create auth interceptor for API requests (attach JWT)
+- [x] Implement auto-logout on token expiration
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 3.6, 1.4
 
 #### 3.8 Frontend - Protected Routes & Auth Guards
 - [x] Create `ProtectedRoute` component
-- [ ] Implement route guards (redirect to login if not authenticated)
-- [ ] Test authentication flow end-to-end
-- [ ] Handle edge cases (session expiry, invalid token)
+- [x] Implement route guards (redirect to login if not authenticated)
+- [x] Test authentication flow end-to-end
+- [x] Handle edge cases (session expiry, invalid token)
+- Verification on 2026-12-22. Headless Chrome with isolated SQLite verified private-route redirection, email/password registration, seven-character rejection, a valid eight-character password, session restoration after reload, server-side logout revocation, incorrect-password rejection, valid login and invalid-token redirection. Both backend integration tests passed, including the removal of OTP routes and rejection of OTP-only accounts. Client typecheck, lint (two existing warnings), and both builds passed. Module 3 completion check passed.
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 3.7, 1.5
 
 ---
@@ -225,71 +209,87 @@ The backend has password registration and login, JWT handling, and development O
 **Module Goal:** Implement user profile setup, viewing, and editing  
 **Priority:** High  
 **Estimated Hours:** 32  
-**Status:** Todo  
+**Status:** Done
 **Dependencies:** Authentication (3)
 
 ### Sub-tasks
 
 #### 4.1 Backend - User Model & Queries
-- [ ] Create User model with all fields
-- [ ] Create queries: getUser, updateUser, getUserByPhone, getUserByEmail
-- [ ] Add user validation (name, village, bio length limits)
-- [ ] Create profile completion check query
+- [x] Create User model with all fields
+- [x] Create queries: getUser, updateUser, getUserByPhone, getUserByEmail
+- [x] Add user validation (name and village 2–255 characters, bio at most 500 characters)
+- [x] Create profile completion check query
+- Profile completion requires the four fields documented in the PRD (name, village, bio and photo). Partial updates are allowed and recompute the stored completion flag. Reads check actual profile fields for older records with stale flags. Account credentials and verification flags are excluded from profile updates.
+- Verification on 2026-12-22. The isolated user-model and authentication integration tests passed for user lookups, validated partial updates, rejection of credential changes, completion and clearing fields, existing data, and database integrity. Client typecheck, lint (two existing warnings), and both builds passed.
 - **Est. Hours:** 3 | **Priority:** High | **Dependencies:** 3
 
 #### 4.2 Backend - Profile Endpoints
-- [ ] GET /api/users/:id - Get user profile
-- [ ] PUT /api/users/:id - Update user profile (name, bio, village)
-- [ ] POST /api/users/:id/profile-picture - Upload profile picture
-- [ ] GET /api/users/:id/listings - Get user's listings
-- [ ] Add ownership validation (users can only edit their own profile)
+- [x] GET /api/users/:id - Get user profile
+- [x] PUT /api/users/:id - Update user profile (name, bio, village)
+- [x] POST /api/users/:id/profile-picture - Upload profile picture
+- [x] GET /api/users/:id/listings - Get user's listings
+- [x] Add ownership validation (users can only edit their own profile)
+- The public profile excludes email, phone, password hash, precise coordinates and internal account fields. Authenticated edits and picture uploads return the owner's profile, including completion status. The image endpoint accepts one multipart `image` file via the existing local uploader (5 MB limit), stores its relative `/uploads/` URL, and recalculates completion. Image content validation and storage service work remain in 4.3.
+- Verification on 2026-12-22. Four integration tests passed against isolated SQLite and upload directories. Profile tests covered public field privacy, valid/missing/invalid IDs, unauthenticated and cross-user edit/upload rejection, input validation, empty or oversized uploads, successful retrieval and replacement of a picture, cleanup after a simulated database write failure, profile completion and owner-specific non-deleted listings. Client typecheck, lint (two existing warnings), and both builds passed.
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 4.1
 
 #### 4.3 Backend - Image Upload Service
-- [ ] Set up file upload library (multer or similar)
-- [ ] Create image storage/CDN integration (AWS S3 or local)
-- [ ] Add image validation (size, format)
-- [ ] Create image URL generation logic
+- [x] Set up file upload library (Multer)
+- [x] Create local image storage integration at `UPLOAD_DIR`
+- [x] Add image validation (size, format and decoded dimensions)
+- [x] Create image URL generation logic
+- The shared service validates JPEG, PNG, WebP and GIF signatures and decodes and re-encodes complete images using Sharp. It strips metadata, corrects JPEG orientation, supports up to 5 MB per image and 25 megapixels across frames, and publishes only validated files under unique names. Multi-image uploads validate every file first and preserve input order. Both upload endpoints use the service and return relative `/uploads/` URLs. The frontend resolves these against the configured API origin.
+- Verification on 2026-12-22. Four integration tests passed, including all accepted formats, animated GIF frames, invalid signatures, truncated data, mismatched extensions, exact and excessive upload sizes, decoded dimension limits, metadata stripping, input order, failed batch cleanup, database failure cleanup and image retrieval. The frontend URL resolver was verified with a separate API origin using Vite. Client typecheck, lint (two existing warnings), and both builds passed.
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 4.2
 
 #### 4.4 Frontend - Profile Setup Page (Mandatory After Auth)
-- [ ] Create ProfileSetupPage component
-- [ ] Add form fields: Full Name, Village, Bio, Profile Picture
-- [ ] Add profile picture upload with preview
-- [ ] Add form validation
-- [ ] Add "Complete Profile" button
-- [ ] Redirect to home after completion
+- [x] Create ProfileSetupPage component
+- [x] Add form fields: Full Name, Village, Bio, Profile Picture
+- [x] Add profile picture upload with preview
+- [x] Add form validation
+- [x] Add "Complete Profile" button
+- [x] Redirect to home after completion
+- Authenticated users with incomplete profiles are redirected to `/profile/setup` after login or registration and when attempting any protected marketplace route. The form saves real profile details and a picture through the backend, updates shared auth state, and redirects to `/feed` only after the backend confirms completion. Saved text fields survive an image upload failure and permit a retry.
+- Verification on 2026-12-22. Isolated headless Chrome checks passed registration, direct route guards, mobile layout, required-picture validation, invalid-upload errors, saved partial fields after reload, returning incomplete-account sign-in, visible photo preview, successful retry, completed-profile redirect, API-hosted avatar display and session restoration. A separate browser check verified normal sign-in for a completed account, direct setup redirection and logout. All four backend integration tests, client typecheck, lint (two existing warnings), and both builds passed.
 - **Est. Hours:** 6 | **Priority:** High | **Dependencies:** 3.8
 
 #### 4.5 Frontend - View Profile Page
-- [ ] Create ProfilePage component
-- [ ] Display user info: name, village, bio, picture, member since, listings count
-- [ ] Display rating/reviews (placeholder for MVP)
-- [ ] Display user's recent listings
-- [ ] Add "Edit Profile" button (if viewing own profile)
+- [x] Create ProfilePage component
+- [x] Display user info: name, village, bio, picture, member since, listings count
+- [x] Display rating/reviews (placeholder for MVP)
+- [x] Display user's recent listings
+- [x] Add "Edit Profile" button (if viewing own profile)
+- `/profile` displays the current account and `/profile/:id` displays a selected seller. The page loads public profile data and non-deleted listings from the API and displays total and active listing counts. The owner's private account details and actions remain owner-only. Locally created prototype ads remain visible to their owner and the sample marketplace seller links still work. API listing cards display their actual prices, status and images. Their detail navigation is scheduled in Module 5. Task 4.6 connects the owner-only Edit Profile button to the edit form.
+- Verification on 2026-12-22. An isolated browser test passed owner and visitor profile display, real listing counts and prices, local-ad compatibility, API image retrieval, private-field exclusion, mobile layout, missing-user error display and navigation from a sample seller card. Four backend integration tests, client typecheck, lint (two existing warnings), and both builds passed.
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 4.4
 
 #### 4.6 Frontend - Edit Profile Page
-- [ ] Create EditProfilePage component
-- [ ] Pre-fill form with current user data
-- [ ] Allow updating name, bio, village, profile picture
-- [ ] Add form validation & error handling
-- [ ] Add "Save Changes" button
-- [ ] Show success/error messages
+- [x] Create EditProfilePage component
+- [x] Pre-fill form with current user data
+- [x] Allow updating name, bio, village, profile picture
+- [x] Add form validation & error handling
+- [x] Add "Save Changes" button
+- [x] Show success/error messages
+- The owner-only Edit Profile link opens `/profile/edit`. The page retrieves the current account and shares the setup form's validation and picture preview. It saves changed text and uploads a selected replacement picture through the owner-only API endpoints. If the upload fails after saving text, the saved details persist and the photo can be retried. Successful changes update the shared auth state and return to the profile with a success message. Cancel returns without saving unsaved changes.
+- Verification on 2026-12-22. Isolated browser checks passed edit-route authentication, prefilled fields and picture, mobile layout, cancellation, invalid-field errors, text-only and picture-only updates, unchanged-picture preservation, partial-save errors and upload retry, persisted profile display and owner-only edit controls. Registration and mandatory profile setup were reverified with the shared form. Four backend integration tests, client typecheck, lint (two existing warnings), and both builds passed.
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 4.5
 
 #### 4.7 Frontend - User Service & Hooks
-- [ ] Create userService (API calls)
-- [ ] Create useUser hook (fetch & cache user data)
-- [ ] Create useProfile hook (current user profile)
-- [ ] Implement image upload helper
+- [x] Create userService (API calls)
+- [x] Create useUser hook (fetch & cache user data)
+- [x] Create useProfile hook (current user profile)
+- [x] Implement image upload helper
+- The public profile and listings cache is in memory, keyed by user ID and fresh for 60 seconds. It shares concurrent requests, revalidates stale entries when a profile opens or the window regains focus, and supports retry. Successful details and picture updates invalidate the cache and abort outdated reads. Private current-account information stays in the authenticated context. `useUser` drives the profile view and `useProfile` drives current-account refresh, details updates and picture uploads in the shared form and edit page.
+- Verification on 2026-12-22. The new client cache regression test passed for request deduplication, TTL, separate user IDs, public-field isolation, update invalidation, stale in-flight response rejection, external account refresh, photo upload invalidation and error retry. Browser checks confirmed one request pair across repeated profile visits and edit cancellation, one fresh pair after text edits, and another fresh pair after photo replacement. Four backend integration tests, client typecheck, lint (two existing warnings), and both builds passed.
 - **Est. Hours:** 3 | **Priority:** High | **Dependencies:** 4.6
 
 #### 4.8 Integration - Profile Completion Flow
-- [ ] Test mandatory profile setup after auth
-- [ ] Test redirect to home after setup
-- [ ] Test profile view, edit, and update
-- [ ] Test image upload and display
+- [x] Test mandatory profile setup after auth
+- [x] Test redirect to home after setup
+- [x] Test profile view, edit, and update
+- [x] Test image upload and display
+- Verification on 2026-12-22. `npm run test:profile` runs a repeatable Playwright Core test with installed headless Chrome, temporary SQLite data and temporary upload storage. It passed registration, all protected-route guards, required fields, rejected-image handling, partial profile persistence, returning incomplete-account login and photo retry. Completion redirected to the feed, enabled the existing prototype listing form, and displayed the posted listing on the user's profile. Profile edits and replacement photos persisted after a complete API restart and browser reload. Logout revoked the previous token and returning completed accounts skipped setup. The Module 4 completion check passed. The backend listing creation endpoint in Module 5 must enforce the existing profile completion check when it is implemented.
+- Root `npm test` passed all five client and backend tests. Client typecheck, lint (two existing warnings) and both builds passed.
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 4.7
 
 ---
@@ -299,27 +299,32 @@ The backend has password registration and login, JWT handling, and development O
 **Module Goal:** Implement create, read, update, delete listings with image uploads  
 **Priority:** High  
 **Estimated Hours:** 48  
-**Status:** Todo  
+**Status:** In progress
+
 **Dependencies:** User Profile (4)
 
 ### Sub-tasks
 
 #### 5.1 Backend - Listing Model & Queries
-- [ ] Create Listing model with all fields
-- [ ] Create queries: getAllListings, getListingById, getListingsByUser, createListing, updateListing, deleteListing
-- [ ] Add listing status transitions (active, inactive, sold, expired)
-- [ ] Add auto-expiration logic (30 days)
-- [ ] Create listing validation
+- [x] Create Listing model with all fields
+- [x] Create queries: getAllListings, getListingById, getListingsByUser, createListing, updateListing, deleteListing
+- [x] Add listing status transitions (active, inactive, sold, expired)
+- [x] Add auto-expiration logic (30 days)
+- [x] Create listing validation
+- The model uses the existing SQLite schema. The public feed query returns active listings, the user query returns all non-deleted statuses, and deletion preserves related records. Creation starts active. Active listings can be paused or marked sold, paused listings can resume, and active and paused listings expire at their 30-day deadline. Expired listings can be reposted by reactivating them with a fresh 30-day deadline. Sold listings are terminal. Expiration runs on startup, every minute and before listing reads and updates. The existing user-listings endpoint uses the model. Listing creation and update validate allowed categories, types, fields, price, coordinates and image count. Image file handling is scheduled in 5.3.
+- Verification on 2026-12-23. All six client and server tests passed, including listing creation, nullable fields, invalid updates, image immutability, query ordering, user filtering, status transitions, expiration, reposting, and soft deletion with related data preserved. Client typecheck, lint (two existing warnings), and both builds passed. Server lint remains a placeholder.
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 4
 
 #### 5.2 Backend - Listing Endpoints
-- [ ] GET /api/listings - Get all listings with pagination
-- [ ] GET /api/listings/:id - Get single listing
-- [ ] POST /api/listings - Create new listing
-- [ ] PUT /api/listings/:id - Update listing (status, details, but not images)
-- [ ] DELETE /api/listings/:id - Delete listing
-- [ ] GET /api/users/:id/listings - Get user's listings
-- [ ] Add ownership validation & error handling
+- [x] GET /api/listings - Get all listings with pagination
+- [x] GET /api/listings/:id - Get single listing
+- [x] POST /api/listings - Create new listing
+- [x] PUT /api/listings/:id - Update listing (status, details, but not images)
+- [x] DELETE /api/listings/:id - Delete listing
+- [x] GET /api/users/:id/listings - Get user's listings
+- [x] Add ownership validation & error handling
+- The public feed returns active listings with `page` and `limit` (defaults 1 and 20, maximum limit 100), plus a total count. Detail and user-listings reads return non-deleted listings with their status and seller information. Creation requires an authenticated account with a complete profile, checked against its current fields. The listing owner is derived from the authenticated account. Updates and soft deletes require ownership. All routes use the shared API response and error format. Creation accepts up to five image URL strings; image file handling remains in 5.3.
+- Verification on 2026-12-23. All seven client and server tests passed, covering pagination and totals, invalid IDs and query parameters, unauthenticated mutations, incomplete-profile rejection including stale completion flags, validated creation, cross-user mutation rejection, immutable images, status transitions, expiration, deletion, and the existing user-listings response. Client typecheck, lint (two existing warnings), and both builds passed. Server lint remains a placeholder.
 - **Est. Hours:** 6 | **Priority:** High | **Dependencies:** 5.1
 
 #### 5.3 Backend - Image Upload for Listings
@@ -816,7 +821,7 @@ Complete conversation history (8.15) after the conversation endpoints (8.2), so 
 | Order | Work | Completion check |
 |---|---|---|
 | 1 | [Module 2 · Database & Backend Setup](#2-database--backend-setup) | From a fresh checkout, follow the setup docs, seed the approved database, start both workspaces, and verify `/api/health` and frontend CORS. |
-| 2 | [Module 3 · Authentication](#3-authentication) | Register and sign in with email/password, verify phone and email OTP delivery, and check that invalid or expired sessions cannot access protected pages or APIs. |
+| 2 | [Module 3 · Authentication](#3-authentication) | Register and sign in with email/password, log out, and check that invalid or expired sessions cannot access protected pages or APIs. |
 | 3 | [Module 4 · User Profile](#4-user-profile) | A new account can complete its profile, edit it, and see saved changes after reloading. Posting requires a completed profile. |
 | 4 | [Module 5 · Listings](#5-listings-crud) | Publish a buy and a sell listing. Confirm a second browser can see them and only the owner can edit, mark sold, or delete them. Verify expiry. |
 | 5 | [Module 6 · Search & Filters](#6-search--filters) | Find stored listings using keyword, category, type, price, and radius filters. Verify distance sorting with known locations. |
@@ -829,7 +834,7 @@ Complete conversation history (8.15) after the conversation endpoints (8.2), so 
 
 - [ ] Run automated checks for auth, listing ownership, search, and the two-user listing flow.
 - [ ] Test sign-in, posting, search, and contact on a low-end Android device with a slow connection. Verify the Hindi and English paths.
-- [ ] Configure the production environment, backups, and a restore procedure. Verify health checks and OTP delivery after deployment.
+- [ ] Configure the production environment, backups, and a restore procedure. Verify health checks and email/password authentication after deployment.
 - [ ] Confirm the pilot village cluster and launch scope with the user, then run the pilot.
 
 ---

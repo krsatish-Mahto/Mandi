@@ -84,6 +84,9 @@ npm ci
 # Create environment file
 cp .env.example .env
 
+# Seed a demo user and sample listings
+npm run seed --workspace=server
+
 # Start the development server
 npm run dev
 ```
@@ -91,18 +94,24 @@ npm run dev
 In PowerShell, use `Copy-Item .env.example .env` to create the root `.env`. The
 backend loads it when you run `npm run dev`. Relative `DB_PATH` values are
 resolved from `server/`, so the default database is `server/mandi.db`.
+If PowerShell blocks `npm.ps1`, use `npm.cmd` in place of `npm` in these commands.
 
 The frontend runs at `http://localhost:5173` and the API runs at
 `http://localhost:5000` by default. Check the API at
 `http://localhost:5000/api/health`. If Vite chooses a different port, use the URL
 it prints, add that origin to `CORS_ORIGIN`, and restart the backend.
+If port 5000 is occupied, set `SERVER_PORT` in the root `.env` and set
+`VITE_API_URL` and `VITE_SOCKET_URL` to the new backend URL in `client/.env.local`.
 
 ### Backend Setup
 
 From the project root, use `npm run dev:server` to run just the API. It starts on
 port `5000` by default. Use `npm run build --workspace=server` and then `npm start`
 to run the compiled backend. The API initializes SQLite automatically at `DB_PATH`
-and stores uploaded files under `server/uploads/` by default.
+and stores uploaded files under `server/uploads/` by default. Set `UPLOAD_DIR`
+in the root `.env` to use a different directory. Images are validated and
+re-encoded before storage. JPEG, PNG, WebP and GIF images are supported up to
+5 MB and 25 megapixels per image, counting all animation frames.
 
 To add sample data to your development SQLite database, run this from the project root.
 
@@ -112,13 +121,32 @@ npm run seed --workspace=server
 
 The command creates `demo@mandi.example` and two listings, then prints the
 generated password for API login. Repeat runs skip the existing demo account.
-The browser still uses mock data, so inspect the seeded listings through the API.
+Save the generated password locally and sign in from the email/password form.
+Complete the profile setup page to enter the marketplace.
+Your profile displays the seeded SQLite listings. The marketplace feed and
+listing creation still use mock data. You can also inspect seeded listings at
+`GET /api/users/:id/listings` using the user ID from
+`POST /api/auth/login` or `GET /api/auth/me`.
 
 In `server/src/`, `index.ts` starts the HTTP server and applies middleware.
 `routes/` maps API endpoints to `controllers/`, `models/` holds shared queries,
 and `config/db.ts` supplies one `DatabaseSync` connection per server process.
 `services/` contains shared application logic, `middleware/` handles request
 processing, and `socket/` initializes Socket.IO.
+
+Run `npm test` from the project root to execute the client cache tests and
+backend integration tests.
+
+Run `npm run test:profile` to execute the full profile flow in installed
+headless Google Chrome through Playwright Core. The test starts its own API and
+Vite instances using temporary SQLite and image storage. Set `MANDI_CHROME_PATH`
+to the browser executable if Chrome is installed at a nonstandard location.
+
+JWTs expire after 24 hours by default. For production, set `NODE_ENV=production`
+and configure a private, randomly generated `JWT_SECRET` of at least 32 bytes.
+Generate a secret locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`
+and store it in the deployment environment. The development fallback and the
+old example placeholder are rejected in production.
 
 ---
 

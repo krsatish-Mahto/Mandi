@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { useProfile } from '../../hooks/useProfile';
+import { getGeolocation } from '../../utils/helpers';
 import { authErrorMessage } from '../../services/authService';
 import type { ProfileDetails, User } from '../../types';
 
@@ -31,14 +32,21 @@ export default function ProfileForm({ initialUser, mode, disabled = false, onSav
   const [photo, setPhoto] = useState<SelectedPhoto | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [latitude, setLatitude] = useState(String(initialUser.latitude ?? ''));
+  const [longitude, setLongitude] = useState(String(initialUser.longitude ?? ''));
+  const [locating, setLocating] = useState(false);
   const editing = mode === 'edit';
-  const busy = saving || disabled;
+  const busy = saving || disabled || locating;
   const values = {
     full_name: details.full_name.trim(),
     village_name: details.village_name.trim(),
     bio: details.bio.trim(),
+    latitude: latitude === '' ? null : Number(latitude),
+    longitude: longitude === '' ? null : Number(longitude),
   };
-  const textChanged = values.full_name !== savedProfile.name.trim() ||
+  const locationChanged = values.latitude !== (savedProfile.latitude ?? null) ||
+    values.longitude !== (savedProfile.longitude ?? null);
+  const textChanged = locationChanged || values.full_name !== savedProfile.name.trim() ||
     values.village_name !== (savedProfile.village ?? '').trim() ||
     values.bio !== (savedProfile.bio ?? '').trim();
 
@@ -59,6 +67,20 @@ export default function ProfileForm({ initialUser, mode, disabled = false, onSav
     setError('');
   }
 
+  async function locate() {
+    setLocating(true);
+    setError('');
+    try {
+      const point = await getGeolocation();
+      setLatitude(point.latitude.toFixed(3));
+      setLongitude(point.longitude.toFixed(3));
+    } catch {
+      setError('Location unavailable. Enter coordinates manually or leave both fields blank.');
+    } finally {
+      setLocating(false);
+    }
+  }
+
   async function saveProfile(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (busy || profile?.id !== initialUser.id) return;
@@ -72,6 +94,10 @@ export default function ProfileForm({ initialUser, mode, disabled = false, onSav
       setError('Add a short bio of up to 500 characters.');
       return;
     }
+    if ((values.latitude === null) !== (values.longitude === null)) {
+      setError('Enter both coordinates or clear both.');
+      return;
+    }
     if (!photo && !savedProfile.avatar) {
       setError('Choose a profile picture.');
       return;
@@ -82,7 +108,9 @@ export default function ProfileForm({ initialUser, mode, disabled = false, onSav
     try {
       let updated = savedProfile;
       if (textChanged) {
-        const saved = await updateProfile(values);
+        const saved = await updateProfile(locationChanged ? values : {
+          full_name: values.full_name, village_name: values.village_name, bio: values.bio,
+        });
         if (!saved) return;
         updated = saved;
         setSavedProfile(updated);
@@ -152,6 +180,30 @@ export default function ProfileForm({ initialUser, mode, disabled = false, onSav
             <p className="text-xs text-gray-500 text-right">{details.bio.length}/500</p>
           </div>
 
+          <div className="space-y-2">
+            <h2 className="font-semibold">Location (optional)</h2>
+            <p className="text-xs text-gray-600">Use a village location for distance searches. Listings posted in this village include these coordinates publicly.</p>
+            <div className="grid grid-cols-2 gap-3">
+              <label>Latitude
+                <input className="input-field" type="number" min="-90" max="90" step="any" value={latitude}
+                  onChange={event => setLatitude(event.target.value)} />
+              </label>
+              <label>Longitude
+                <input className="input-field" type="number" min="-180" max="180" step="any" value={longitude}
+                  onChange={event => setLongitude(event.target.value)} />
+              </label>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn-secondary btn-small" onClick={locate}>
+                {locating ? 'Locating…' : 'Use device location'}
+              </button>
+              <button type="button" className="btn-secondary btn-small" onClick={() => {
+                setLatitude('');
+                setLongitude('');
+                setError('');
+              }}>Clear location</button>
+            </div>
+          </div>
           {error && <p className="form-error rounded-md bg-red-50 p-3" role="alert">{error}</p>}
           <div className="flex flex-col-reverse sm:flex-row gap-3">
             {onCancel && <button type="button" className="btn-secondary flex-1" onClick={onCancel} disabled={busy}>Cancel / रद्द करें</button>}

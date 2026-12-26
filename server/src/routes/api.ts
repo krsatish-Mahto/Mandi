@@ -27,6 +27,7 @@ router.post('/auth/refresh', requireAuth, refreshToken);
 router.post('/auth/logout', requireAuth, logout);
 
 router.get('/listings', listListings);
+router.get('/listings/search', listListings);
 router.get('/listings/:id', getListing);
 router.post('/listings', requireAuth, listingUpload, postListing);
 router.put('/listings/:id', requireAuth, putListing);

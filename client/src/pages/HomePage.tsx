@@ -1,92 +1,18 @@
-import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import FilterBar from '../components/Listings/FilterBar';
 import ListingCard from '../components/Listings/ListingCard';
-import { useListings, useListingDistance } from '../hooks/useListings';
-import type { Village } from '../types';
+import { useFilteredListings } from '../hooks/useListings';
+import { useSearch } from '../hooks/useSearch';
+import { useAuth } from '../hooks/useAuth';
+import { authErrorMessage } from '../services/authService';
 
-interface HomePageProps {
-  searchQuery?: string;
-  activeVillage?: Village | null;
-}
-
-export default function HomePage({ searchQuery = '', activeVillage = null }: HomePageProps) {
-  const [searchParams] = useSearchParams();
-  const category = searchParams.get('category');
-  const initialCategory = category === 'grains' ? 'produce' : category || 'all';
-
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
-  const [selectedDistance, setSelectedDistance] = useState('all');
-  const [selectedType, setSelectedType] = useState('all');
-  const [sortBy, setSortBy] = useState('recent');
-  const [localSearch, setLocalSearch] = useState('');
-
-  const requestedPage = Number(searchParams.get('page'));
-  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  const result = useListings(page);
-  const distance = useListingDistance();
-  const listings = (result?.data?.listings ?? []).map(item => ({ ...item, distance: distance(item) }));
-  const totalPages = Math.ceil((result?.data?.total ?? 0) / (result?.data?.limit ?? 12));
-  const hasDistance = listings.some(item => item.distance != null);
-  const pageUrl = (target: number) => {
-    const params = new URLSearchParams(searchParams);
-    params.set('page', String(target));
-    return '/feed?' + params;
-  };
-
-  // Filter and sort listings
-  const filteredListings = listings.filter((item) => {
-      // Category filter
-      if (selectedCategory !== 'all' && item.category !== selectedCategory) {
-        return false;
-      }
-
-      // Distance filter
-      if (selectedDistance !== 'all') {
-        const maxDist = parseFloat(selectedDistance);
-        if (item.distance == null || item.distance > maxDist) return false;
-      }
-
-      // Listing Type filter (sell / buy)
-      if (selectedType !== 'all' && item.listing_type !== selectedType) {
-        return false;
-      }
-
-      // Search keyword filter
-      const q = (searchQuery || localSearch).trim().toLowerCase();
-      if (q) {
-        const matchTitle = item.title?.toLowerCase().includes(q);
-        const matchDesc = item.description?.toLowerCase().includes(q);
-        const matchVillage = item.village?.toLowerCase().includes(q);
-        const matchCategory = item.category?.toLowerCase().includes(q);
-        if (!matchTitle && !matchDesc && !matchVillage && !matchCategory) {
-          return false;
-        }
-      }
-
-      return true;
-    }).sort((a, b) => {
-      if (sortBy === 'nearest') {
-        return (a.distance ?? Infinity) - (b.distance ?? Infinity);
-      }
-      if (sortBy === 'price_asc') {
-        return (a.price ?? Infinity) - (b.price ?? Infinity);
-      }
-      if (sortBy === 'price_desc') {
-        return (b.price ?? -Infinity) - (a.price ?? -Infinity);
-      }
-      // 'recent' by default
-      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-    });
-
-  const resetFilters = () => {
-    setSelectedCategory('all');
-    setSelectedDistance('all');
-    setSelectedType('all');
-    setSortBy('recent');
-    setLocalSearch('');
-  };
-
+export default function HomePage() {
+  const { user } = useAuth();
+  const search = useSearch();
+  const { page, pageUrl, reset, waiting, priceError } = search;
+  const result = useFilteredListings(waiting || priceError ? undefined : search.query);
+  const data = result?.data;
+  const totalPages = data ? Math.ceil(data.total / data.limit) : 0;
   return (
     <div className="pb-16">
 
@@ -112,7 +38,7 @@ export default function HomePage({ searchQuery = '', activeVillage = null }: Hom
                 <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
                 <span>📍 Nearby Cluster</span>
                 <span>•</span>
-                <span>{activeVillage ? activeVillage.name : 'Rampur, Sonpur & Belur'}</span>
+                <span>{user?.village || 'Marketplace'}</span>
               </div>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight">
                 Buy & Sell Direct in{' '}
@@ -140,23 +66,6 @@ export default function HomePage({ searchQuery = '', activeVillage = null }: Hom
                 >
                   Browse Market →
                 </Link>
-              </div>
-              {/* Stats */}
-              <div className="flex items-center gap-6 mt-8">
-                <div>
-                  <p className="text-2xl font-extrabold text-green-300">500+</p>
-                  <p className="text-[11px] text-green-200/80 uppercase tracking-wider">Farmers</p>
-                </div>
-                <div className="w-px h-8 bg-white/20"></div>
-                <div>
-                  <p className="text-2xl font-extrabold text-green-300">{result?.data?.total ?? "?"} </p>
-                  <p className="text-[11px] text-green-200/80 uppercase tracking-wider">Live Listings</p>
-                </div>
-                <div className="w-px h-8 bg-white/20"></div>
-                <div>
-                  <p className="text-2xl font-extrabold text-green-300">12</p>
-                  <p className="text-[11px] text-green-200/80 uppercase tracking-wider">Villages</p>
-                </div>
               </div>
             </div>
 
@@ -213,50 +122,17 @@ export default function HomePage({ searchQuery = '', activeVillage = null }: Hom
       </div>
 
       {/* Sticky Filter Bar */}
-      <FilterBar
-        hasDistance={hasDistance}
-        selectedCategory={selectedCategory}
-        onSelectCategory={setSelectedCategory}
-        selectedDistance={selectedDistance}
-        onSelectDistance={setSelectedDistance}
-        selectedType={selectedType}
-        onSelectType={setSelectedType}
-        sortBy={sortBy}
-        onSortChange={setSortBy}
-      />
+      <FilterBar {...search} />
 
-      {/* Main Listings Grid Section */}
       <div className="container-primary pt-6 sm:pt-8">
-
-        {/* Header Results Count & Active Filters */}
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg sm:text-xl font-bold text-gray-900">
-              {selectedCategory !== 'all'
-                ? `${selectedCategory.toUpperCase()} Produce`
-                : 'All Fresh Listings'}
-            </h2>
-            <span className="text-xs font-semibold bg-green-100 text-primary px-2.5 py-0.5 rounded-full">
-              {filteredListings.length} {filteredListings.length === 1 ? 'item' : 'items'} on this page
-            </span>
-          </div>
-
-          {(selectedCategory !== 'all' || selectedDistance !== 'all' || selectedType !== 'all') && (
-            <button
-              onClick={resetFilters}
-              className="text-xs font-semibold text-primary hover:underline"
-            >
-              Reset Filters (फ़िल्टर साफ़ करें)
-            </button>
-          )}
-        </div>
-
-        {/* Listings Grid */}
-        {!result ? <p role="status">Loading listings?</p> : !result.data ? (
-          <p role="alert">Could not load listings. <button className="underline" onClick={() => window.location.reload()}>Retry</button></p>
-        ) : filteredListings.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-            {filteredListings.map((listing) => (
+        <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-4">
+          Listings {data && <span className="text-sm font-medium text-primary">({data.total})</span>}
+        </h2>
+        {priceError ? <p role="alert">{priceError}</p> : !result ? <p role="status">Loading listings…</p> : !result.data ? (
+          <p role="alert">{authErrorMessage(result.error, 'Could not load listings.')} <button className="underline" onClick={reset}>Clear filters</button></p>
+        ) : result.data.listings.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            {result.data.listings.map((listing) => (
               <ListingCard key={listing.id} listing={listing} />
             ))}
           </div>
@@ -266,14 +142,14 @@ export default function HomePage({ searchQuery = '', activeVillage = null }: Hom
               🌾
             </div>
             <h3 className="text-lg font-bold text-gray-900 mb-1">
-              No Listings Found in this Filter
+              No listings found
             </h3>
             <p className="text-xs sm:text-sm text-gray-500 mb-6">
-              Try expanding your village distance radius or exploring all categories.
+              Try a different search term or clear your filters.
             </p>
-            <div className="flex items-center justify-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3">
               <button
-                onClick={resetFilters}
+                onClick={reset}
                 className="btn-primary text-xs sm:text-sm py-2 px-4 rounded-full"
               >
                 Reset All Filters

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import Layout from './components/Common/Layout';
 import ProtectedRoute from './components/Common/ProtectedRoute';
@@ -12,13 +11,8 @@ import ProfilePage from './pages/ProfilePage';
 import MyListingsPage from './pages/MyListingsPage';
 import ProfileSetupPage from './pages/ProfileSetupPage';
 import EditProfilePage from './pages/EditProfilePage';
-import { VILLAGES } from './data/mockData';
-import type { Village } from './types';
 
 function App() {
-  const [activeVillage, setActiveVillage] = useState<Village>(VILLAGES[0]);
-  const [globalSearch, setGlobalSearch] = useState('');
-
   return (
     <Router>
       <Routes>
@@ -30,11 +24,7 @@ function App() {
         {/* Authenticated app shell */}
         <Route
           element={
-            <Layout
-              activeVillage={activeVillage}
-              onSelectVillage={setActiveVillage}
-              onSearch={setGlobalSearch}
-            >
+            <Layout>
               <Outlet />
             </Layout>
           }
@@ -43,12 +33,7 @@ function App() {
           <Route path="/auth" element={<AuthPage />} />
 
           <Route element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
-            <Route path="/feed" element={
-                <HomePage
-                  searchQuery={globalSearch}
-                  activeVillage={activeVillage}
-                />
-            } />
+            <Route path="/feed" element={<HomePage />} />
             <Route path="/listings/:id" element={<ListingDetailPage />} />
             <Route path="/create-listing" element={<CreateListingPage />} />
             <Route path="/chat" element={<ChatPage />} />

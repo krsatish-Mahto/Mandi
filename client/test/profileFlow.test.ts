@@ -214,6 +214,14 @@ test('complete profile workflow and persistence in a real browser', { timeout: 1
     assert.equal(await page.locator('#village-name').inputValue(), 'Rampur');
     await page.locator('#full-name').fill('Edited Integration Member');
     await page.locator('#village-name').fill('Sonpur');
+    await context.grantPermissions(['geolocation'], { origin: webUrl });
+    await context.setGeolocation({ latitude: 22.125, longitude: 83.25 });
+    await page.getByRole('button', { name: 'Use device location' }).click();
+    await page.waitForFunction(() => document.querySelector<HTMLInputElement>('input[min="-90"]')?.value === '22.125');
+    await page.getByRole('button', { name: 'Clear location' }).click();
+    assert.equal(await page.getByLabel('Latitude').inputValue(), '');
+    await page.getByLabel('Latitude').fill('23.5');
+    await page.getByLabel('Longitude').fill('85.25');
     await page.locator('#profile-bio').fill('Updated farm profile.');
     await page.locator('#profile-picture').setInputFiles({ name: 'second.png', mimeType: 'image/png', buffer: secondPhoto });
     await page.getByRole('button', { name: /Save Changes/ }).click();
@@ -242,6 +250,8 @@ test('complete profile workflow and persistence in a real browser', { timeout: 1
     assert.equal(persisted.profile_complete, true);
     assert.equal(persisted.profile_picture_url, updated.profile_picture_url);
     assert.equal(persisted.village_name, 'Sonpur');
+    assert.equal(persisted.latitude, 23.5);
+    assert.equal(persisted.longitude, 85.25);
 
     const previousToken = await page.evaluate(() => localStorage.getItem('token'));
     assert.ok(previousToken);
@@ -266,7 +276,7 @@ test('complete profile workflow and persistence in a real browser', { timeout: 1
     const buyerHeaders = { Authorization: 'Bearer ' + account.token };
     const profileUrl = apiUrl + '/api/users/' + account.user.id;
     await buyer.request.put(profileUrl, {
-      headers: buyerHeaders, data: { full_name: 'Buyer', village_name: 'Rampur', bio: 'Buying vegetables' },
+      headers: buyerHeaders, data: { full_name: 'Buyer', village_name: 'Rampur', bio: 'Buying vegetables', latitude: 0, longitude: 0 },
     });
     await buyer.request.post(profileUrl + '/profile-picture', {
       headers: buyerHeaders, multipart: { image: { name: 'buyer.png', mimeType: 'image/png', buffer: firstPhoto } },
@@ -303,7 +313,11 @@ test('complete profile workflow and persistence in a real browser', { timeout: 1
 
     for (let i = 0; i < 12; i++) {
       const created = await page.request.post(apiUrl + '/api/listings', {
-        headers, data: { title: 'Seeds ' + i, category: 'seeds', listing_type: 'buy', village_name: 'Sonpur' },
+        headers, data: {
+          title: 'Seeds ' + i, category: 'seeds', listing_type: 'buy', village_name: 'Sonpur',
+          price: 10 + i, latitude: 0, longitude: (i + 1) / 111.195,
+          description: i === 0 ? 'Organic millet' : 'Fresh seeds',
+        },
       });
       assert.equal(created.status(), 201);
     }
@@ -313,6 +327,39 @@ test('complete profile workflow and persistence in a real browser', { timeout: 1
     await buyer.getByRole('heading', { name: 'Edited vegetables' }).waitFor();
     await buyer.getByRole('link', { name: 'Previous', exact: true }).click();
     await buyer.getByRole('heading', { name: 'Seeds 11' }).waitFor();
+    const filters = buyer.getByRole('region', { name: 'Listing filters' });
+    const radius = filters.getByLabel('Distance');
+    const query = filters.getByLabel('Search listings');
+    const cards = buyer.locator('a').filter({ hasText: 'See Details' });
+    for (const km of [2, 5, 10]) {
+      await radius.selectOption(String(km));
+      await buyer.getByRole('heading', { name: 'Listings (' + km + ')' }).waitFor();
+      assert.equal(await cards.count(), km);
+    }
+    await filters.getByLabel('Category').selectOption('seeds');
+    await filters.getByRole('button', { name: 'Buying' }).click();
+    await filters.getByLabel('Minimum price').fill('11');
+    await filters.getByLabel('Maximum price').fill('13');
+    await buyer.getByRole('heading', { name: 'Listings (3)' }).waitFor();
+    await filters.getByLabel('Sort listings').selectOption('nearest');
+    await buyer.getByRole('heading', { name: 'Seeds 1', exact: true }).waitFor();
+    assert.equal(await buyer.locator('h3').filter({ hasText: /^Seeds / }).first().textContent(), 'Seeds 1');
+    await filters.getByRole('button', { name: 'Reset filters' }).click();
+    await query.fill('Organic millet');
+    await buyer.getByRole('heading', { name: 'Seeds 0', exact: true }).waitFor();
+    await query.fill('Edited vegetables');
+    await buyer.getByRole('heading', { name: 'Edited vegetables' }).waitFor();
+    await query.fill('missing product');
+    await buyer.getByText('No listings found', { exact: true }).waitFor();
+    await filters.getByRole('button', { name: 'Reset filters' }).click();
+    await buyer.getByRole('heading', { name: 'Listings (13)' }).waitFor();
+    await query.fill('Seeds');
+    await buyer.getByRole('heading', { name: 'Listings (12)' }).waitFor();
+    await buyer.setViewportSize({ width: 390, height: 844 });
+    assert.equal(await buyer.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    await buyer.getByRole('link', { name: 'See Details' }).first().click();
+    await buyer.getByRole('heading', { name: 'Seeds 11' }).waitFor();
+    t.diagnostic('Search, distance, price, type, category, sorting and empty state passed.');
     await buyer.close();
 
     await page.reload();

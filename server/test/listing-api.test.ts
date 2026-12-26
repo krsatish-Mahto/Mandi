@@ -184,6 +184,37 @@ test('listing API pagination, profile requirement, ownership and lifecycle', asy
       assert.equal((await request(route, 'DELETE', undefined, owner.token)).status, 404);
       assert.deepEqual((await request(`/users/${owner.user.id}/listings`)).body.data, []);
       assert.equal(database.prepare('SELECT is_deleted FROM listings WHERE id = ?').get(listing.id)?.is_deleted, 1);
+
+      const search = async (query: string) => {
+        const response = await request('/listings?' + query, 'GET', undefined, owner.token);
+        assert.equal(response.status, 200, JSON.stringify(response.body));
+        return response.body.data;
+      };
+      for (const query of ['price_min=-1', 'price_max=abc', 'price_min=20&price_max=10', 'distance=0',
+        'distance=5', 'category=produce,unknown', 'type=rent', 'q=%20', 'q=a&q=b', 'sort=bad', 'q=' + 'a'.repeat(101)]) {
+        assert.equal((await request('/listings?' + query, 'GET', undefined, owner.token)).status, 400);
+      }
+      assert.equal((await request('/listings/search')).status, 400);
+      database.prepare('UPDATE users SET latitude = 0, longitude = 179.99 WHERE id = ?').run(owner.user.id);
+      for (const [index, longitude] of [-179.999, -179.98, -179.94].entries()) {
+        const created = await request('/listings', 'POST', {
+          ...input, title: 'Tomato ' + index, description: 'Red fruit', latitude: 0, longitude,
+          price: 10 + 10 * index, category: index === 2 ? 'produce' : 'vegetables',
+        }, owner.token);
+        assert.equal(created.status, 201);
+      }
+      for (const [radius, count] of [[2, 1], [5, 2], [10, 3]]) {
+        assert.equal((await search('distance=' + radius)).total, count);
+      }
+      const nearest = await search('sort=nearest');
+      assert.ok(Math.abs(nearest.listings[0].distance - 1.22314) < 0.001);
+      assert.equal(nearest.listings[3].distance, null);
+      const combined = await search('distance=10&price_min=20&price_max=30&category=vegetables,produce&type=sell&q=FRUIT&sort=price_desc&limit=1&page=2');
+      assert.equal(combined.total, 2);
+      assert.equal(combined.listings[0].price, 20);
+      assert.equal((await search('q=demo%20village')).total, 4);
+      assert.equal((await search('q=%25')).total, 0);
+      assert.equal((await request('/listings/search?q=tomato&limit=1')).body.data.total, 3);
     } finally {
       database.close();
     }

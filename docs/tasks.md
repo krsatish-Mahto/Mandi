@@ -16,7 +16,7 @@ Work on one numbered subtask at a time. Before starting it, confirm the scope wi
 - Verify the subtask against its checklist. Record the result, check off verified items, and report the next subtask before starting it. Leave unfinished and unverified items open.
 - Finish the module's completion check in the [implementation order](#recommended-implementation-order) before moving on, unless the user approves a change in order.
 
-**Current module:** 6, Search & Filters. Module 5 is complete. Next is [6.1, Backend - Search & Filter Queries](#61-backend---search--filter-queries).
+**Current module:** 7, Comments System. Module 6 is complete. Next is [7.1, Backend - Comment Model & Queries](#71-backend---comment-model--queries).
 
 ---
 
@@ -29,7 +29,7 @@ Work on one numbered subtask at a time. Before starting it, confirm the scope wi
 | 3 | Authentication | High | 25 | Done | Database & Backend Setup, Frontend Setup |
 | 4 | User Profile | High | 32 | Done | Authentication |
 | 5 | Listings (CRUD) | High | 48 | Done | User Profile |
-| 6 | Search & Filters | High | 40 | Todo | Listings |
+| 6 | Search & Filters | High | 40 | Done | Listings |
 | 7 | Comments System | Medium | 36 | Todo | Listings |
 | 8 | Direct Chat | Medium | 60 | Todo | User Profile, Listings |
 | 9 | Notifications | Medium | 24 | Todo | Authentication, Chat, Comments, Listings |
@@ -408,93 +408,92 @@ Registration decision (2026-12-22): the user approved email and password only, f
 **Module Goal:** Implement distance-first filtering (distance, price, category)  
 **Priority:** High  
 **Estimated Hours:** 40  
-**Status:** Todo  
+**Status:** Done
 **Dependencies:** Listings (5)
 
 ### Sub-tasks
 
 #### 6.1 Backend - Search & Filter Queries
-- [ ] Create query: getListingsByDistance (based on user location & radius)
-- [ ] Create query: getListingsByPriceRange (min/max price)
-- [ ] Create query: getListingsByCategory (single or multiple)
-- [ ] Create combined query: getListingsByFilters (distance + price + category + buy/sell)
-- [ ] Add pagination support (limit, offset)
-- [ ] Optimize queries with proper indexes
+- [x] Use one parameterized listing query for distance, price range, one or more categories, type and combined filters
+- [x] Add pagination support (limit, offset)
+- [x] Optimize queries with proper indexes
 - **Est. Hours:** 6 | **Priority:** High | **Dependencies:** 5
 
 #### 6.2 Backend - Filter Endpoints
-- [ ] GET /api/listings?distance=5&price_min=0&price_max=1000&category=produce&type=sell&page=1
-- [ ] Add validation for filter parameters
-- [ ] Add error handling for invalid filters
-- [ ] Return results with total count
-- [ ] Test filter combinations
+- [x] GET /api/listings?distance=5&price_min=0&price_max=1000&category=produce&type=sell&page=1
+- [x] Add validation for filter parameters
+- [x] Add error handling for invalid filters
+- [x] Return results with total count
+- [x] Test filter combinations
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 6.1
 
 #### 6.3 Backend - Distance Calculation
-- [ ] Implement Haversine formula for distance calculation (lat/long)
-- [ ] Set user location in profile (or use IP geolocation)
-- [ ] Handle null/missing location gracefully
-- [ ] Test distance calculation accuracy
+- [x] Implement Haversine formula for distance calculation (lat/long)
+- [x] Set user location in profile
+- [x] Handle null/missing location gracefully
+- [x] Test distance calculation accuracy
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 6.1
 
 #### 6.4 Backend - Search Endpoint
-- [ ] GET /api/listings/search?q=tomato - Text search by title/description
-- [ ] Evaluate SQLite full-text search if the pilot needs it
-- [ ] Add search term validation
-- [ ] Return paginated results
+- [x] GET /api/listings/search?q=tomato - Text search by title/description
+- [x] Evaluate SQLite full-text search if the pilot needs it. The current substring search also handles partial words. Revisit FTS if pilot timings warrant it.
+- [x] Add search term validation
+- [x] Return paginated results
 - **Est. Hours:** 3 | **Priority:** Medium | **Dependencies:** 6.1
 
 #### 6.5 Frontend - Filter Component
-- [ ] Create FilterBar component (distance, price, category dropdowns)
-- [ ] Add distance filter options: 2km, 5km, 10km
-- [ ] Add price range filter with min/max inputs
-- [ ] Add category dropdown (Produce, Livestock, Seeds, Tools, Services)
-- [ ] Add buy/sell toggle
-- [ ] Add search box
-- [ ] Make filter bar sticky on scroll
+- [x] Create FilterBar component (distance, price, category dropdowns)
+- [x] Add distance filter options: 2km, 5km, 10km
+- [x] Add price range filter with min/max inputs
+- [x] Add category dropdown (Produce, Livestock, Seeds, Tools, Services)
+- [x] Add buy/sell toggle
+- [x] Add search box
+- [x] Make filter bar sticky on scroll
 - **Est. Hours:** 6 | **Priority:** High | **Dependencies:** 5.10
 
 #### 6.6 Frontend - Home Feed with Filters
-- [ ] Integrate FilterBar into HomePage
-- [ ] Implement filter state management (useState or Context)
-- [ ] Fetch listings based on active filters
-- [ ] Display loading state while fetching
-- [ ] Display empty state if no results
-- [ ] Add pagination controls
+- [x] Integrate FilterBar into HomePage
+- [x] Implement filter state management (useState or Context)
+- [x] Fetch listings based on active filters
+- [x] Display loading state while fetching
+- [x] Display empty state if no results
+- [x] Add pagination controls
 - **Est. Hours:** 6 | **Priority:** High | **Dependencies:** 6.5
 
 #### 6.7 Frontend - Listings Display
-- [ ] Create ListingCard component (image, title, price, distance, seller, engagement count)
-- [ ] Display listings in grid layout (responsive 1-2-3 columns)
-- [ ] Add hover effects & shadows
-- [ ] Add "See Details" button linking to listing detail page
-- [ ] Test card display on mobile/desktop
+- [x] Create ListingCard component (image, title, price, distance, seller, engagement count)
+- [x] Display listings in grid layout (responsive 1-2-3 columns)
+- [x] Add hover effects & shadows
+- [x] Add "See Details" button linking to listing detail page
+- [x] Test card display on mobile/desktop
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 6.6
 
 #### 6.8 Frontend - Search Service & Hooks
-- [ ] Create searchService (API calls with filters)
-- [ ] Create useSearch hook (manage search state, filters, pagination)
-- [ ] Create useFilteredListings hook (fetch listings with filters)
-- [ ] Implement debouncing for search input
+- [x] Create searchService (API calls with filters)
+- [x] Create useSearch hook (manage search state, filters, pagination)
+- [x] Create useFilteredListings hook (fetch listings with filters)
+- [x] Implement debouncing for search input
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 6.7
 
 #### 6.9 Frontend - User Location
-- [ ] Get user's location (stored in profile: village, lat/long)
-- [ ] Implement location picker (map or manual entry)
-- [ ] Use geolocation API (optional, with permission)
-- [ ] Store location in user profile
-- [ ] Use location for distance calculation
+- [x] Get user's location (stored in profile: village, lat/long)
+- [x] Implement location picker (map or manual entry)
+- [x] Use geolocation API (optional, with permission)
+- [x] Store location in user profile
+- [x] Use location for distance calculation
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 4.8
 
 #### 6.10 Integration - End-to-End Search Flow
-- [ ] Test distance filter: 2km, 5km, 10km
-- [ ] Test price range filter
-- [ ] Test category filter
-- [ ] Test combined filters
-- [ ] Test search by text (title/description)
-- [ ] Test pagination
-- [ ] Test empty state
+- [x] Test distance filter: 2km, 5km, 10km
+- [x] Test price range filter
+- [x] Test category filter
+- [x] Test combined filters
+- [x] Test search by text (title/description)
+- [x] Test pagination
+- [x] Test empty state
 - **Est. Hours:** 3 | **Priority:** High | **Dependencies:** 6.9
+
+- Chrome verified title and description search, combined filters, nearest ordering, 2/5/10 km radii, mobile and desktop cards, pagination, empty results, manual coordinates and device location. The API test covered missing locations, invalid filters, village search and distances across the date line. All seven standard tests, both builds and client typecheck passed.
 
 ---
 

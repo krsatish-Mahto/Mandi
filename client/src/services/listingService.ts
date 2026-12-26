@@ -2,7 +2,9 @@ import api, { resolveImageUrl } from './api';
 import { userService } from './userService';
 import type { ApiProfileListing, ApiResponse, Listing, User } from '../types';
 
-interface ApiListing extends ApiProfileListing {
+export interface ApiListing extends ApiProfileListing {
+  distance?: number | null;
+  comments_count?: number;
   latitude: number | null;
   longitude: number | null;
   category: string;
@@ -30,7 +32,7 @@ export type DetailListing = Omit<Listing, 'price' | 'quantity' | 'distance'> & {
   longitude?: number | null;
 };
 
-function mapListing(data: ApiListing): DetailListing {
+export function mapListing(data: ApiListing): DetailListing {
   const owner = data.seller;
   const seller: User = {
     id: owner ? String(owner.id) : '',
@@ -49,7 +51,8 @@ function mapListing(data: ApiListing): DetailListing {
     description: data.description ?? '',
     images: data.images.map(url => resolveImageUrl(url) ?? url),
     seller,
-    comments_count: 0,
+    distance: data.distance ?? undefined,
+    comments_count: data.comments_count ?? 0,
     is_featured: false,
   };
 }
@@ -81,14 +84,6 @@ export const listingService = {
   subscribe(listener: () => void) {
     changes.addEventListener('change', listener);
     return () => changes.removeEventListener('change', listener);
-  },
-
-  async page(page: number, signal: AbortSignal): Promise<ListingPage> {
-    const response = await api.get<ApiResponse<Omit<ListingPage, 'listings'> & { listings: ApiListing[] }>>(
-      '/listings', { params: { page, limit: 12 }, signal },
-    );
-    const data = response.data.data;
-    return { ...data, listings: data.listings.map(mapListing) };
   },
 
   async get(id: string, signal: AbortSignal) {

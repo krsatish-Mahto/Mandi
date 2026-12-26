@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { formatPrice, getTimeAgo } from '../../utils/helpers';
 import type { DetailListing } from '../../services/listingService';
 
@@ -7,8 +7,6 @@ interface ListingCardProps {
 }
 
 export default function ListingCard({ listing }: ListingCardProps) {
-  const navigate = useNavigate();
-
   if (!listing) return null;
 
   const isBuying = listing.listing_type === 'buy';
@@ -46,7 +44,7 @@ export default function ListingCard({ listing }: ListingCardProps) {
         {/* Distance Badge */}
         <div className="absolute bottom-2.5 left-2.5 bg-black/75 backdrop-blur-xs text-white text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm">
           <span>📍</span>
-          <span>{listing.village} {listing.distance != null && `? ${listing.distance} km`}</span>
+          <span>{listing.village} {listing.distance != null && `· ${listing.distance.toFixed(1)} km`}</span>
         </div>
       </div>
 
@@ -79,6 +77,7 @@ export default function ListingCard({ listing }: ListingCardProps) {
           </Link>
         </div>
 
+        <p className="mt-2 text-xs text-gray-500">{listing.views} views · {listing.comments_count} comments</p>
         {/* Seller Info & Time footer */}
         <div className="pt-3 border-t border-gray-100 flex items-center justify-between mt-2">
           <div className="flex items-center gap-2">
@@ -99,16 +98,9 @@ export default function ListingCard({ listing }: ListingCardProps) {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate(`/listings/${listing.id}#chat`);
-            }}
-            className="text-xs font-semibold text-primary hover:bg-green-50 px-2.5 py-1 rounded-md transition-colors"
-          >
-            Chat / Call →
-          </button>
+          <Link to={'/listings/' + listing.id} className="text-xs font-semibold text-primary hover:underline">
+            See Details
+          </Link>
         </div>
 
       </div>

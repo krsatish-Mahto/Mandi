@@ -77,6 +77,10 @@ CREATE INDEX IF NOT EXISTS idx_listings_category ON listings(category);
 CREATE INDEX IF NOT EXISTS idx_listings_type ON listings(listing_type);
 CREATE INDEX IF NOT EXISTS idx_listings_village ON listings(village_name);
 CREATE INDEX IF NOT EXISTS idx_listings_status ON listings(status);
+CREATE INDEX IF NOT EXISTS idx_active_recent ON listings(created_at DESC, id DESC) WHERE status = 'active' AND is_deleted = 0;
+CREATE INDEX IF NOT EXISTS idx_active_category_type ON listings(category, listing_type, price) WHERE status = 'active' AND is_deleted = 0;
+CREATE INDEX IF NOT EXISTS idx_active_price ON listings(price) WHERE status = 'active' AND is_deleted = 0;
+CREATE INDEX IF NOT EXISTS idx_active_latitude ON listings(latitude) WHERE status = 'active' AND is_deleted = 0 AND longitude IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS comments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

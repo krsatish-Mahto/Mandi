@@ -1,37 +1,18 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { VILLAGES } from '../../data/mockData';
-import type { Village } from '../../types';
-
-interface NavbarProps {
-  onSearch?: (query: string) => void;
-  activeVillage?: Village | null;
-  onSelectVillage?: (village: Village) => void;
-}
-
-export default function Navbar({ onSearch, activeVillage, onSelectVillage }: NavbarProps) {
+export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const onFeed = useLocation().pathname === '/feed';
   const [searchQuery, setSearchQuery] = useState('');
-  const [showLocationDropdown, setShowLocationDropdown] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (onSearch) {
-      onSearch(searchQuery);
-    } else {
-      navigate(`/feed?q=${encodeURIComponent(searchQuery)}`);
-    }
-  };
-
-  const handleVillagePick = (v: Village) => {
-    if (onSelectVillage) {
-      onSelectVillage(v);
-    }
-    setShowLocationDropdown(false);
+    navigate('/feed?q=' + encodeURIComponent(searchQuery.trim()));
+    setSearchQuery('');
   };
 
   return (
@@ -55,50 +36,16 @@ export default function Navbar({ onSearch, activeVillage, onSelectVillage }: Nav
               </div>
             </Link>
 
-            {/* Location Selector (Desktop) */}
-            <div className="relative hidden md:block">
-              <button
-                type="button"
-                onClick={() => setShowLocationDropdown(!showLocationDropdown)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-200 bg-gray-800 hover:bg-gray-700 rounded-full transition-colors border border-gray-700"
-              >
-                <span className="text-primary">📍</span>
-                <span>{activeVillage ? activeVillage.name : 'Near Rampur'}</span>
-                <span className="text-[10px] text-gray-400">▼</span>
-              </button>
-
-              {showLocationDropdown && (
-                <div className="absolute left-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50 animate-slide-in-top">
-                  <div className="px-3 py-1.5 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                    Select Your Village
-                  </div>
-                  {VILLAGES.map((v) => (
-                    <button
-                      key={v.id}
-                      onClick={() => handleVillagePick(v)}
-                      className={`w-full text-left px-3 py-2 text-sm flex items-center justify-between hover:bg-green-50 transition-colors ${
-                        activeVillage?.id === v.id ? 'font-bold text-primary bg-green-50/50' : 'text-gray-700'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span>🏡</span>
-                        <span>{v.name}</span>
-                      </span>
-                      <span className="text-xs text-gray-400 font-normal">
-                        {v.distance} km
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            {user && <Link to="/profile/edit" className="hidden md:block text-sm text-gray-200 truncate max-w-36">
+              {user.village || 'Set location'}
+            </Link>}
           </div>
 
           {/* Search Bar (Desktop / Tablet) */}
-          <div className="flex-1 max-w-lg hidden sm:block">
+          {!onFeed && <div className="flex-1 max-w-lg hidden sm:block">
             <form onSubmit={handleSearchSubmit} className="relative">
               <input
-                type="text"
+                type="search" maxLength={100} aria-label="Search marketplace"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search wheat, potatoes, tractor, milk, seeds..."
@@ -108,14 +55,14 @@ export default function Navbar({ onSearch, activeVillage, onSelectVillage }: Nav
               {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => { setSearchQuery(''); if (onSearch) onSearch(''); }}
+                  onClick={() => setSearchQuery('')}
                   className="absolute right-3 top-2 text-xs text-gray-400 hover:text-gray-600 bg-gray-200 rounded-full w-4 h-4 flex items-center justify-center"
                 >
                   ✕
                 </button>
               )}
             </form>
-          </div>
+          </div>}
 
           {/* Action CTAs & Auth Menu */}
           <div className="flex items-center gap-2 sm:gap-3">
@@ -212,10 +159,10 @@ export default function Navbar({ onSearch, activeVillage, onSelectVillage }: Nav
         </div>
 
         {/* Mobile Search Bar Row */}
-        <div className="pb-3 sm:hidden">
+        {!onFeed && <div className="pb-3 sm:hidden">
           <form onSubmit={handleSearchSubmit} className="relative">
             <input
-              type="text"
+              type="search" maxLength={100} aria-label="Search marketplace"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search produce, machinery, seeds..."
@@ -223,7 +170,7 @@ export default function Navbar({ onSearch, activeVillage, onSelectVillage }: Nav
             />
             <span className="absolute left-3 top-2 text-gray-400 text-xs">🔍</span>
           </form>
-        </div>
+        </div>}
       </div>
     </header>
   );

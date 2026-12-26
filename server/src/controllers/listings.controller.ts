@@ -1,4 +1,6 @@
 import type { Request, Response } from 'express';
+import { z } from 'zod';
+import { verifyToken } from '../services/jwt.js';
 import { ApiError, asyncHandler, ok } from '../middleware/error.js';
 import { createListing, deleteListing, getListingById, getListingPage, listingCreateSchema, updateListing, type Listing } from '../models/listing.js';
 import { isListingImage, removeListingImages, removeStoredImage, storeImages } from '../services/images.js';
@@ -24,6 +26,8 @@ export function serializeListing(row: Listing, seller?: User) {
     longitude: row.longitude,
     status: row.status,
     views: row.views,
+    distance: row.distance,
+    comments_count: row.comments_count,
     created_at: row.created_at,
     updated_at: row.updated_at,
     expires_at: row.expires_at,
@@ -66,12 +70,50 @@ function positiveInteger(value: unknown, name: string, fallback: number): number
   return Number(value);
 }
 
+const numeric = z.string().regex(/^\d+(?:\.\d+)?$/).transform(Number).pipe(z.number().finite());
+const filterSchema = z.object({
+  page: z.string().optional(),
+  limit: z.string().optional(),
+  q: z.string().trim().min(1).max(100).optional(),
+  type: listingCreateSchema.shape.listing_type.optional(),
+  category: z.string().transform(value => value.split(',')).pipe(z.array(listingCreateSchema.shape.category).max(9)).optional(),
+  price_min: numeric.optional(),
+  price_max: numeric.optional(),
+  distance: numeric.pipe(z.number().positive().max(20016)).optional(),
+  sort: z.enum(['recent', 'nearest', 'price_asc', 'price_desc']).optional(),
+}).strict();
+
+function searchOrigin(req: Request) {
+  const header = req.headers.authorization;
+  if (!header) return undefined;
+  let id: number;
+  try {
+    id = verifyToken(header.startsWith('Bearer ') ? header.slice(7) : '').id;
+  } catch {
+    throw new ApiError(401, 'Invalid or expired token');
+  }
+  const user = getUser(id);
+  if (user?.latitude == null || user.longitude == null) return undefined;
+  return { latitude: user.latitude, longitude: user.longitude };
+}
+
 export const listListings = asyncHandler((req: Request, res: Response) => {
+  const { category, q, distance, sort, price_min, price_max, type } = filterSchema.parse(req.query);
+  if (req.path === '/listings/search' && !q) throw new ApiError(400, 'Enter a search term');
+  if (price_min !== undefined && price_max !== undefined && price_min > price_max) {
+    throw new ApiError(400, 'Minimum price cannot exceed maximum price');
+  }
+  const origin = searchOrigin(req);
+  if (!origin && (distance !== undefined || sort === 'nearest')) {
+    throw new ApiError(400, 'Set a location in your profile to search by distance');
+  }
   const page = positiveInteger(req.query.page, 'page', 1);
   const limit = positiveInteger(req.query.limit, 'limit', 20);
   if (limit > 100) throw new ApiError(400, 'Limit must be at most 100');
   if (!Number.isSafeInteger((page - 1) * limit)) throw new ApiError(400, 'Page is too large');
-  const result = getListingPage(page, limit);
+  const result = getListingPage(page, limit, {
+    categories: category, q, distance, sort, price_min, price_max, type, origin,
+  });
   ok(res, { ...result, listings: result.listings.map((listing) => serializeListing(listing)) });
 });
 

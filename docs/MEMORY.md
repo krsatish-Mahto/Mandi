@@ -51,7 +51,7 @@
 ## 4. Current State (what works)
 
 - Chat uses mock data (`client/src/data/mockData.ts`). Authentication, profile views, profile updates, listing creation, the feed, My Listings and numeric listing details use the API.
-- Pages: Home feed (12 per page, local filters, search, sort), My Listings (edit, pause, resume, sell, repost, delete), Listing detail (gallery, comments w/ mock replies, seller card), Create listing (multipart uploads), Chat (mock auto-reply), Profile, Edit Profile, mandatory Profile Setup and email/password Auth.
+- Pages: Home feed (12 per page, API filters, search, sort), My Listings (edit, pause, resume, sell, repost, delete), Listing detail (gallery, comments w/ mock replies, seller card), Create listing (multipart uploads), Chat (mock auto-reply), Profile, Edit Profile, mandatory Profile Setup and email/password Auth.
 - AuthProvider and `useAuth()` share authentication state. They persist the token, restore the current user through the API, clear expired or rejected sessions, and call the logout endpoint.
 - Incomplete profiles must complete `/profile/setup` before accessing protected marketplace pages. `userService` saves name, village, bio and profile pictures through the actual profile APIs. Server-confirmed profile updates refresh the shared auth state and completed profiles proceed to `/feed`.
 - `/profile` and `/profile/:id` load real public profiles and user listings. Owner details and actions are displayed only to the profile owner. The view preserves locally created prototype ads and navigation from mock sellers during the listing migration. `/profile/edit` loads the current user's data, uses the shared profile form to save details and photo changes, and redirects to the updated profile with success feedback.
@@ -73,8 +73,8 @@
 | 2 | DB & Backend setup | Done |
 | 3 | Auth (email/password + JWT) | Done |
 | 4 | User Profile | Done |
-| 5 | Listings CRUD | In progress |
-| 6 | Search & Filters | ⬜ Todo |
+| 5 | Listings CRUD | Done |
+| 6 | Search & Filters | Done |
 | 7 | Comments + Interested | ⬜ Todo |
 | 8 | Direct Chat (Socket.io, seen status) | ⬜ Todo |
 | 9 | Notifications | ⬜ Todo |
@@ -90,7 +90,7 @@
 
 ## 7. Next Steps (in order)
 
-1. **Module 6 ? Search & Filters:** Module 5 is complete. Resume at task 6.1 in the task tracker. The feed currently filters one page at a time.
+1. **Module 7 - Comments System:** Module 6 is complete. Resume at task 7.1 in docs/tasks.md.
 2. Work through one subtask at a time. Ask the user about unclear requirements or implementation choices before starting work that depends on the answer. Record verification and update progress after each subtask.
 3. Follow the module sequence in `docs/tasks.md` (Auth → Profile → Listings → Search → Comments → Chat → Notifications → pilot readiness).
 
@@ -105,4 +105,4 @@
 
 ---
 
-*Last updated: 2026-12-26 ? completed Module 5. The two-account Chrome test covered publication, images, editing, ownership, pagination, marking sold and deletion. All seven standard tests, both builds and client typecheck passed.*
+*Last updated: 2026-12-26 - completed Module 6. The feed filters before pagination. Distance uses optional saved coordinates. The seven standard tests, Chrome integration test, both builds and client typecheck passed.*

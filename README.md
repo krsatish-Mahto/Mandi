@@ -125,6 +125,9 @@ Save the generated password locally and sign in from the email/password form.
 Complete the profile setup page to enter the marketplace.
 Your profile displays the seeded SQLite listings. New listings and their photos
 are saved through the API. The feed shows active listings in pages of 12.
+Search by title, description or village and combine category, type, price and distance filters.
+Set optional coordinates under Edit Profile to enable radius filters and nearest sorting.
+Listings posted in the saved village include those coordinates publicly.
 Use My Listings to edit, pause, resume, mark sold, repost or delete your own listings.
 You can also inspect seeded listings at
 `GET /api/users/:id/listings` using the user ID from

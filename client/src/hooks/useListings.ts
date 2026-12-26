@@ -1,34 +1,38 @@
 import { useEffect, useState } from 'react';
 import { listingService, type DetailListing, type ListingPage } from '../services/listingService';
+import { searchService } from '../services/searchService';
 import { calculateDistance } from '../utils/helpers';
 import { useAuth } from './useAuth';
 import { useUser } from './useUser';
 
-const pages = new Map<number, { data: ListingPage; fetchedAt: number }>();
+const pages = new Map<string, { data: ListingPage; fetchedAt: number }>();
 listingService.subscribe(() => pages.clear());
 
-export function useListings(page: number) {
-  const [result, setResult] = useState<{ page: number; data?: ListingPage; error?: unknown }>();
+export function useFilteredListings(query?: string) {
+  const { user } = useAuth();
+  const key = JSON.stringify([user?.id, user?.latitude, user?.longitude, query]);
+  const [result, setResult] = useState<{ key: string; data?: ListingPage; error?: unknown }>();
   useEffect(() => {
+    if (!query) return;
     const controller = new AbortController();
     const load = async () => {
-      const cached = pages.get(page);
+      const cached = pages.get(key);
       if (cached && Date.now() - cached.fetchedAt < 30_000) return cached.data;
-      const data = await listingService.page(page, controller.signal);
+      const data = await searchService.fetch(query, controller.signal);
       if (!controller.signal.aborted) {
-        pages.set(page, { data, fetchedAt: Date.now() });
+        pages.set(key, { data, fetchedAt: Date.now() });
         if (pages.size > 20) pages.delete(pages.keys().next().value!);
       }
       return data;
     };
     load().then(data => {
-      if (!controller.signal.aborted) setResult({ page, data });
+      if (!controller.signal.aborted) setResult({ key, data });
     }).catch(error => {
-      if (!controller.signal.aborted) setResult({ page, error });
+      if (!controller.signal.aborted) setResult({ key, error });
     });
     return () => controller.abort();
-  }, [page]);
-  return result?.page === page ? result : undefined;
+  }, [key, query]);
+  return query && result?.key === key ? result : undefined;
 }
 
 export function useListing(id?: string) {

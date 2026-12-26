@@ -312,8 +312,15 @@ least 32 bytes, in line with the HS256 key size requirement. [RFC 7518, section 
 
 ```
 GET /api/listings
-  Query: { page?, limit? }
+  Query: { page?, limit?, q?, category?, type?, price_min?, price_max?, distance?, sort? }
   Response: { success, message, data: { listings[], total, page, limit } }
+
+GET /api/listings/search
+  Same query and response as the feed. Requires q, trimmed to 1–100 characters.
+  Text matches literal substrings in title, description or village. Category accepts comma-separated values.
+  Price bounds and distance in km are inclusive. Distance and nearest sorting require a signed-in profile with coordinates.
+  Sort values are recent, nearest, price_asc and price_desc. Missing distances and prices sort last.
+  Filtering precedes pagination. Each row includes distance (km or null) and comments_count.
 
 GET /api/listings/:id
   Response: { success, message, data: { listing } }

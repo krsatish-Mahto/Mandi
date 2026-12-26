@@ -42,6 +42,8 @@ export interface ApiResponse<T> {
 }
 
 export interface ProfileDetails {
+  latitude?: number | null;
+  longitude?: number | null;
   full_name: string;
   village_name: string;
   bio: string;

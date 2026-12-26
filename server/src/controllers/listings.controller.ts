@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { ApiError, asyncHandler, ok } from '../middleware/error.js';
-import { createListing, deleteListing, getListingById, getListingPage, updateListing, type Listing } from '../models/listing.js';
+import { createListing, deleteListing, getListingById, getListingPage, listingCreateSchema, updateListing, type Listing } from '../models/listing.js';
+import { isListingImage, removeListingImages, removeStoredImage, storeImages } from '../services/images.js';
 import { getUser, hasCompleteProfile, type User } from '../models/user.js';
 
 export function serializeListing(row: Listing, seller?: User) {
@@ -78,11 +79,31 @@ export const getListing = asyncHandler((req: Request, res: Response) => {
   ok(res, { listing: serializeListing(findListing(req)) });
 });
 
-export const postListing = asyncHandler((req: Request, res: Response) => {
+export const postListing = asyncHandler(async (req: Request, res: Response) => {
   const user = getUser(req.user!.id);
   if (!user || !user.is_active) throw new ApiError(401, 'Authentication required');
   if (!hasCompleteProfile(user)) throw new ApiError(403, 'Complete your profile before posting a listing');
-  const listing = createListing(user.id, req.body);
+  const files = req.files as Express.Multer.File[] | undefined;
+  if (files) {
+    if ('images' in req.body) throw new ApiError(400, 'Use file uploads for multipart images');
+    for (const field of ['price', 'latitude', 'longitude']) {
+      const value = req.body[field];
+      if (typeof value === 'string' && value.trim()) req.body[field] = Number(value);
+    }
+    if (req.body.price_negotiable === 'true') req.body.price_negotiable = true;
+    if (req.body.price_negotiable === 'false') req.body.price_negotiable = false;
+  }
+  const data = listingCreateSchema.parse(req.body);
+  if (data.images.some(isListingImage)) throw new ApiError(400, 'Upload new photos for each listing');
+  const stored = files?.length ? await storeImages(files, 'listing') : [];
+  if (stored.length) data.images = stored.map(image => image.url);
+  let listing: Listing;
+  try {
+    listing = createListing(user.id, data);
+  } catch (error) {
+    await Promise.all(stored.map(removeStoredImage));
+    throw error;
+  }
   ok(res, { listing: serializeListing(listing, user) }, 'Listing created', 201);
 });
 
@@ -93,8 +114,9 @@ export const putListing = asyncHandler((req: Request, res: Response) => {
   ok(res, { listing: serializeListing(listing) }, 'Listing updated');
 });
 
-export const removeListing = asyncHandler((req: Request, res: Response) => {
+export const removeListing = asyncHandler(async (req: Request, res: Response) => {
   const listing = findOwnedListing(req);
   if (!deleteListing(listing.id)) throw new ApiError(404, 'Listing not found');
+  await removeListingImages(listing.images);
   ok(res, null, 'Listing deleted');
 });

@@ -16,7 +16,7 @@ Work on one numbered subtask at a time. Before starting it, confirm the scope wi
 - Verify the subtask against its checklist. Record the result, check off verified items, and report the next subtask before starting it. Leave unfinished and unverified items open.
 - Finish the module's completion check in the [implementation order](#recommended-implementation-order) before moving on, unless the user approves a change in order.
 
-**Current module:** 5, Listings CRUD. Task 5.2 is complete. Next is [5.3, Backend - Image Upload for Listings](#53-backend---image-upload-for-listings).
+**Current module:** 5, Listings CRUD. Task 5.3 is complete. Next is [5.4, Backend - Listing Status & Expiration](#54-backend---listing-status--expiration).
 
 ---
 
@@ -328,11 +328,12 @@ Registration decision (2026-12-22): the user approved email and password only, f
 - **Est. Hours:** 6 | **Priority:** High | **Dependencies:** 5.1
 
 #### 5.3 Backend - Image Upload for Listings
-- [ ] Extend multer for multiple image uploads
-- [ ] Store image URLs in database
-- [ ] Add image validation (max 5 images per listing, max 5MB each)
-- [ ] Create image deletion logic when listing deleted
-- [ ] Test multi-image upload
+- [x] Extend multer for multiple image uploads
+- [x] Store image URLs in database
+- [x] Add image validation (max 5 images per listing, max 5MB each)
+- [x] Create image deletion logic when listing deleted
+- [x] Test multi-image upload
+- Verified five photos in upload order, retrieval, rejection of oversized, invalid and excess files, and owner-only cleanup. All seven tests, server build and client typecheck passed.
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 4.3, 5.2
 
 #### 5.4 Backend - Listing Status & Expiration

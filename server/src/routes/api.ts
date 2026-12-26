@@ -10,7 +10,7 @@ import {
 import { getUserListings, getUserProfile, requireProfileOwner, updateUserProfile, uploadProfilePicture } from '../controllers/users.controller.js';
 import { getListing, listListings, postListing, putListing, removeListing } from '../controllers/listings.controller.js';
 import { requireAuth } from '../middleware/auth.js';
-import { upload } from '../middleware/upload.js';
+import { listingUpload, upload } from '../middleware/upload.js';
 import { asyncHandler, ok } from '../middleware/error.js';
 import { MAX_IMAGE_COUNT, storeImages } from '../services/images.js';
 
@@ -28,7 +28,7 @@ router.post('/auth/logout', requireAuth, logout);
 
 router.get('/listings', listListings);
 router.get('/listings/:id', getListing);
-router.post('/listings', requireAuth, postListing);
+router.post('/listings', requireAuth, listingUpload, postListing);
 router.put('/listings/:id', requireAuth, putListing);
 router.delete('/listings/:id', requireAuth, removeListing);
 

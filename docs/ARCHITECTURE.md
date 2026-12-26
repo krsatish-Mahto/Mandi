@@ -321,6 +321,8 @@ GET /api/listings/:id
 POST /api/listings
   Headers: { Authorization: Bearer <token> }
   Body: { title, description?, category, listing_type, quantity?, unit?, price?, price_unit?, price_negotiable?, images[]?, village_name, latitude?, longitude? }
+  JSON accepts up to five existing image URLs. For new photos, send multipart/form-data with the same text fields and repeat the images file field up to five times. Send price_negotiable as true or false.
+  The server stores listing photos in upload order and removes them when the owner deletes the listing. Existing URL references remain shared.
   Response (201): { success, message, data: { listing } }
 
 PUT /api/listings/:id
@@ -371,7 +373,7 @@ POST /api/uploads
   Response (201): { success, message, data: [image_url, ...] }
 ```
 
-Both image upload endpoints use Multer with bounded in-memory uploads and Sharp to verify the actual format, decode pixel data, correct JPEG orientation and re-encode images without unnecessary metadata. JPEG, PNG, WebP and GIF are accepted, with a maximum of 5 MB per image and 25 megapixels across all frames. The local storage service validates the entire batch before publishing files in `UPLOAD_DIR`, uses unique filenames, and cleans up new files if storage or the associated profile update fails. This follows the image content validation and filename guidance in the [OWASP File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html).
+All three image upload endpoints use Multer with bounded in-memory uploads and Sharp to verify the actual format, decode pixel data, correct JPEG orientation and re-encode images without unnecessary metadata. JPEG, PNG, WebP and GIF are accepted, with a maximum of 5 MB per image and 25 megapixels across all frames. The local storage service validates the entire batch before publishing files in `UPLOAD_DIR`, uses unique filenames, and cleans up new files if storage, listing creation or the associated profile update fails. This follows the image content validation and filename guidance in the [OWASP File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html).
 
 Images are served at relative `/uploads/` URLs. The frontend `resolveImageUrl` helper resolves these URLs using `VITE_API_URL`. Existing absolute image URLs are preserved.
 

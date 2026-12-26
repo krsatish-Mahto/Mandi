@@ -90,7 +90,7 @@
 
 ## 7. Next Steps (in order)
 
-1. **Module 5 — Listings CRUD:** Task 5.2 is complete. Resume at task 5.3 in `docs/tasks.md` (image upload for listings). Reuse the shared image storage service and listing model.
+1. **Module 5 — Listings CRUD:** Task 5.3 is complete. Resume at task 5.4 in `docs/tasks.md` (listing status and expiration). Check the existing lifecycle rules against the checklist.
 2. Work through one subtask at a time. Ask the user about unclear requirements or implementation choices before starting work that depends on the answer. Record verification and update progress after each subtask.
 3. Follow the module sequence in `docs/tasks.md` (Auth → Profile → Listings → Search → Comments → Chat → Notifications → pilot readiness).
 
@@ -105,4 +105,4 @@
 
 ---
 
-*Last updated: 2026-12-23 — completed task 5.2. The listing API integration test verified paginated feed, profile guard, ownership enforcement, validation, status changes, expiration and soft deletion. All seven client and backend tests, client typecheck, lint and both builds passed with two existing lint warnings.*
+*Last updated: 2026-12-26 — completed task 5.3. Multipart listing creation stores up to five photos and deletes those files on owner deletion. All seven tests, server build and client typecheck passed.*

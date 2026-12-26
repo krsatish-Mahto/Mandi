@@ -77,8 +77,18 @@ export function removeStoredImage(image: StoredImage): Promise<void> {
   return removeFile(image.path);
 }
 
-async function persistImage(buffer: Buffer, extension: string): Promise<StoredImage> {
-  const filename = `${randomUUID()}.${extension}`;
+// Only files created for listings can be removed through listing deletion.
+export function isListingImage(url: string): boolean {
+  return /^\/uploads\/listing-[a-f0-9-]{36}\.(jpg|png|webp|gif)$/.test(url);
+}
+
+export async function removeListingImages(urls: string[]): Promise<void> {
+  const files = urls.filter(isListingImage);
+  await Promise.all(files.map(url => removeFile(path.join(uploadDirectory, path.basename(url)))));
+}
+
+async function persistImage(buffer: Buffer, extension: string, prefix: string): Promise<StoredImage> {
+  const filename = `${prefix}${randomUUID()}.${extension}`;
   const finalPath = path.join(uploadDirectory, filename);
   const temporaryPath = path.join(uploadDirectory, `.${filename}.tmp`);
   let temporaryCreated = false;
@@ -94,7 +104,7 @@ async function persistImage(buffer: Buffer, extension: string): Promise<StoredIm
   return { url: `/uploads/${filename}`, path: finalPath };
 }
 
-export async function storeImages(files: Express.Multer.File[]): Promise<StoredImage[]> {
+export async function storeImages(files: Express.Multer.File[], purpose?: 'listing'): Promise<StoredImage[]> {
   if (files.length === 0 || files.length > MAX_IMAGE_COUNT) {
     throw new ApiError(400, 'Upload between one and five images');
   }
@@ -104,7 +114,8 @@ export async function storeImages(files: Express.Multer.File[]): Promise<StoredI
 
   const stored: StoredImage[] = [];
   try {
-    for (const image of validated) stored.push(await persistImage(image.buffer, image.extension));
+    const prefix = purpose === 'listing' ? 'listing-' : '';
+    for (const image of validated) stored.push(await persistImage(image.buffer, image.extension, prefix));
     return stored;
   } catch (error) {
     await Promise.all(stored.map(removeStoredImage));

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import sharp from 'sharp';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -25,9 +26,9 @@ test('listing API pagination, profile requirement, ownership and lifecycle', asy
       method,
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: body instanceof FormData ? body : JSON.stringify(body),
     });
     return { status: response.status, body: await response.json() };
   }
@@ -70,6 +71,51 @@ test('listing API pagination, profile requirement, ownership and lifecycle', asy
       database.prepare("UPDATE users SET full_name = 'Mandi Member', village_name = 'Demo Village', bio = 'Local produce', profile_picture_url = '/uploads/profile.jpg', profile_complete = 0 WHERE id IN (?, ?)").run(owner.user.id, other.user.id);
       assert.equal((await request('/listings', 'POST', { ...input, user_id: other.user.id }, owner.token)).status, 400);
       assert.equal((await request('/listings', 'POST', { ...input, price: -1 }, owner.token)).status, 400);
+
+      const photo = sharp({ create: { width: 2, height: 2, channels: 3, background: 'red' } });
+      const png = new Blob([new Uint8Array(await photo.png().toBuffer())]);
+      const jpeg = new Blob([new Uint8Array(await photo.jpeg().toBuffer())]);
+      const form = new FormData();
+      for (const [key, value] of Object.entries(input)) {
+        if (key !== 'images') form.append(key, String(value));
+      }
+      form.append('price_negotiable', 'false');
+      form.append('images', png, 'first.png');
+      form.append('images', new Blob(['invalid']), 'invalid.png');
+      assert.equal((await request('/listings', 'POST', form, owner.token)).status, 400);
+      form.delete('images');
+      form.append('images', new Blob([new Uint8Array(5 * 1024 * 1024 + 1)]), 'large.png');
+      assert.equal((await request('/listings', 'POST', form, owner.token)).status, 413);
+      form.delete('images');
+      for (let i = 0; i < 6; i++) form.append('images', png, 'extra.png');
+      assert.equal((await request('/listings', 'POST', form, owner.token)).status, 400);
+      const uploads = path.join(directory, 'uploads');
+      assert.deepEqual(await readdir(uploads), []);
+      assert.equal((await request('/listings')).body.data.total, 0);
+
+      form.delete('images');
+      form.append('images', jpeg, 'first.jpg');
+      for (let i = 0; i < 4; i++) form.append('images', png, 'next.png');
+      const result = await request('/listings', 'POST', form, owner.token);
+      assert.equal(result.status, 201);
+      const photographed = result.body.data.listing;
+      assert.equal(photographed.price, 30);
+      assert.equal(photographed.price_negotiable, false);
+      const urls: string[] = photographed.images;
+      assert.deepEqual(urls.map(url => path.extname(url)), ['.jpg', '.png', '.png', '.png', '.png']);
+      assert.equal(new Set(urls).size, 5);
+      const photoRoute = `/listings/${photographed.id}`;
+      assert.deepEqual((await request(photoRoute)).body.data.listing.images, urls);
+      assert.equal((await request('/listings', 'POST', { ...input, images: urls }, other.token)).status, 400);
+      assert.equal((await request(photoRoute, 'DELETE', undefined, other.token)).status, 403);
+      for (const url of urls) {
+        const response = await fetch(new URL(url, base));
+        assert.equal(response.status, 200);
+        await response.arrayBuffer();
+      }
+      assert.equal((await request(photoRoute, 'DELETE', undefined, owner.token)).status, 200);
+      assert.deepEqual(await readdir(uploads), []);
+
       const created = await request('/listings', 'POST', input, owner.token);
       assert.equal(created.status, 201);
       const listing = created.body.data.listing;

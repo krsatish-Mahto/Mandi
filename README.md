@@ -123,8 +123,10 @@ The command creates `demo@mandi.example` and two listings, then prints the
 generated password for API login. Repeat runs skip the existing demo account.
 Save the generated password locally and sign in from the email/password form.
 Complete the profile setup page to enter the marketplace.
-Your profile displays the seeded SQLite listings. The marketplace feed and
-listing creation still use mock data. You can also inspect seeded listings at
+Your profile displays the seeded SQLite listings. New listings and their photos
+are saved through the API. The feed shows active listings in pages of 12.
+Use My Listings to edit, pause, resume, mark sold, repost or delete your own listings.
+You can also inspect seeded listings at
 `GET /api/users/:id/listings` using the user ID from
 `POST /api/auth/login` or `GET /api/auth/me`.
 

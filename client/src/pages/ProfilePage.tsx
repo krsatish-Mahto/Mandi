@@ -27,7 +27,7 @@ function recentFirst(a: ProfileListing, b: ProfileListing): number {
   return Date.parse(b.created_at) - Date.parse(a.created_at);
 }
 
-function ProfileListingCard({ listing }: { listing: ProfileListing }) {
+export function ProfileListingCard({ listing }: { listing: ProfileListing }) {
   const content = (
     <>
       <div className="aspect-16/10 bg-gray-100 overflow-hidden flex items-center justify-center">
@@ -127,6 +127,7 @@ function ProfileView({ profileId, viewer, logout }: { profileId: string; viewer:
               {isOwner && (
                 <div className="mt-5 flex flex-wrap justify-center sm:justify-start gap-2">
                   <Link to="/create-listing" className="btn-primary btn-small">+ Post New Listing</Link>
+                  <Link to="/my-listings" className="btn-secondary btn-small">Manage Listings</Link>
                   <Link to="/profile/edit" className="btn-secondary btn-small">Edit Profile</Link>
                   <button type="button" disabled={signingOut} onClick={handleLogout} className="btn-secondary btn-small text-error border-error">Logout</button>
                 </div>

@@ -164,10 +164,21 @@ test('listing API pagination, profile requirement, ownership and lifecycle', asy
       assert.equal((await request(route, 'PUT', { status: 'active' }, owner.token)).status, 200);
       assert.equal((await request(route, 'PUT', { status: 'sold' }, owner.token)).status, 200);
       assert.equal((await request(route, 'PUT', { status: 'active' }, owner.token)).status, 400);
+      assert.equal((await request(route, 'PUT', { price: 50 }, owner.token)).status, 400);
+      assert.equal((await request(route, 'PUT', { status: 'sold', title: 'New title' }, owner.token)).status, 400);
+      assert.equal((await request(route)).body.data.listing.price, 45);
 
       database.prepare('UPDATE listings SET expires_at = ? WHERE id = ?').run('2000-01-01T00:00:00.000Z', otherListing.id);
       assert.equal((await request('/listings')).body.data.total, 0);
       assert.equal((await request(`/listings/${otherListing.id}`)).body.data.listing.status, 'expired');
+      const expiredRoute = `/listings/${otherListing.id}`;
+      assert.equal((await request(expiredRoute, 'PUT', { title: 'New title' }, other.token)).status, 400);
+      assert.equal((await request(expiredRoute, 'PUT', { status: 'active', price: 20 }, other.token)).status, 400);
+      assert.equal((await request(expiredRoute, 'PUT', { status: 'active' }, owner.token)).status, 403);
+      const repost = await request(expiredRoute, 'PUT', { status: 'active' }, other.token);
+      assert.equal(repost.status, 200);
+      assert.equal(Date.parse(repost.body.data.listing.expires_at) - Date.parse(repost.body.data.listing.updated_at), 30 * 86400000);
+      assert.equal((await request('/listings')).body.data.total, 1);
       assert.equal((await request(route, 'DELETE', undefined, owner.token)).status, 200);
       assert.equal((await request(route)).status, 404);
       assert.equal((await request(route, 'DELETE', undefined, owner.token)).status, 404);

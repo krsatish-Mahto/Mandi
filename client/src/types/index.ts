@@ -3,6 +3,8 @@
 export interface User {
   id: string;
   name: string;
+  latitude?: number | null;
+  longitude?: number | null;
   phone?: string;
   email?: string;
   role?: string;
@@ -29,6 +31,8 @@ export interface ApiPublicProfile {
 }
 
 export interface ApiUser extends ApiPublicProfile {
+  latitude?: number | null;
+  longitude?: number | null;
   email: string | null;
   phone_number: string | null;
 }

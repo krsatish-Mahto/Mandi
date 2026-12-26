@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CATEGORIES, VILLAGES, saveListing, INITIAL_USERS } from '../data/mockData';
+import { CATEGORIES } from '../data/mockData';
+import { listingService } from '../services/listingService';
+import { authErrorMessage } from '../services/authService';
 import { useAuth } from '../hooks/useAuth';
 import type { ListingType } from '../types';
 
@@ -15,7 +17,6 @@ interface CreateListingFormData {
   quantity: string;
   unit: string;
   village: string;
-  distance: number;
   description: string;
 }
 
@@ -25,19 +26,26 @@ export default function CreateListingPage() {
 
   const [formData, setFormData] = useState<CreateListingFormData>({
     listing_type: 'sell',
-    category: 'grains',
+    category: 'produce',
     title: '',
     price: '',
     price_unit: 'quintal',
     price_negotiable: true,
     quantity: '',
     unit: 'Quintal',
-    village: user?.village || 'Rampur',
-    distance: 1.5,
+    village: user?.village || '',
     description: '',
   });
 
-  const [images, setImages] = useState<string[]>([]);
+  const [images, setImages] = useState<{ file: File; url: string }[]>([]);
+  const previews = useRef(new Set<string>());
+  useEffect(() => {
+    const urls = previews.current;
+    return () => {
+      urls.forEach(url => URL.revokeObjectURL(url));
+      urls.clear();
+    };
+  }, []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -51,17 +59,31 @@ export default function CreateListingPage() {
 
   const handleImageUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    if (files.length > 0) {
-      const newImageUrls = files.map((file) => URL.createObjectURL(file));
-      setImages((prev) => [...prev, ...newImageUrls].slice(0, 5)); // max 5
+    e.target.value = '';
+    if (images.length + files.length > 5) {
+      setError('Choose up to five photos.');
+      return;
     }
+    if (files.some(file => !file.size || file.size > 5 * 1024 * 1024 || !/\.(jpe?g|png|gif|webp)$/i.test(file.name))) {
+      setError('Choose JPEG, PNG, GIF or WebP photos up to 5 MB each.');
+      return;
+    }
+    setError('');
+    const added = files.map(file => {
+      const url = URL.createObjectURL(file);
+      previews.current.add(url);
+      return { file, url };
+    });
+    setImages([...images, ...added]);
   };
 
   const removeImage = (index: number) => {
+    URL.revokeObjectURL(images[index].url);
+    previews.current.delete(images[index].url);
     setImages((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -69,31 +91,35 @@ export default function CreateListingPage() {
       setError('Please enter a listing title');
       return;
     }
-    if (!formData.price || parseFloat(formData.price) <= 0) {
+    if (!formData.village.trim()) {
+      setError('Please enter your village');
+      return;
+    }
+    if (!formData.price || Number(formData.price) <= 0) {
       setError('Please enter a valid price');
       return;
     }
 
+    if (!user || loading) return;
+    const { village, ...fields } = formData;
+    const body = new FormData();
+    body.set('village_name', village.trim());
+    if (village.trim() === user.village && user.latitude != null && user.longitude != null) {
+      body.set('latitude', String(user.latitude));
+      body.set('longitude', String(user.longitude));
+    }
+    for (const [name, value] of Object.entries(fields)) {
+      if (value !== '' && (name !== 'unit' || formData.quantity)) body.set(name, String(value));
+    }
+    images.forEach(({ file }) => body.append('images', file));
     setLoading(true);
-
-    setTimeout(() => {
+    try {
+      const id = await listingService.create(user.id, body);
+      navigate(`/listings/${id}`, { replace: true, state: { published: true } });
+    } catch (error) {
+      setError(authErrorMessage(error, 'Could not publish your listing. Please try again.'));
       setLoading(false);
-
-      // Default placeholder image if none uploaded
-      const finalImages = images.length > 0 ? images : [
-        'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=800&auto=format&fit=crop&q=80',
-      ];
-
-      const newListing = saveListing({
-        ...formData,
-        price: parseFloat(formData.price),
-        quantity: formData.quantity ? parseFloat(formData.quantity) : null,
-        images: finalImages,
-        seller: user || INITIAL_USERS[0],
-      });
-
-      navigate(`/listings/${newListing.id}`);
-    }, 800);
+    }
   };
 
   return (
@@ -167,10 +193,11 @@ export default function CreateListingPage() {
               className="input-field bg-white"
             >
               {CATEGORIES.filter((c) => c.id !== 'all').map((c) => (
-                <option key={c.id} value={c.id}>
+                <option key={c.id} value={c.id === 'grains' ? 'produce' : c.id}>
                   {c.icon} {c.name}
                 </option>
               ))}
+              <option value="other">Other</option>
             </select>
           </div>
 
@@ -180,6 +207,7 @@ export default function CreateListingPage() {
             <input
               type="text"
               name="title"
+              maxLength={255}
               value={formData.title}
               onChange={handleChange}
               placeholder="e.g. Fresh Sharbati Wheat 40 Quintal, Desi Gir Cow, John Deere Tractor"
@@ -197,6 +225,8 @@ export default function CreateListingPage() {
                 <input
                   type="number"
                   name="price"
+                  min="0.01"
+                  step="0.01"
                   value={formData.price}
                   onChange={handleChange}
                   placeholder="2400"
@@ -234,6 +264,8 @@ export default function CreateListingPage() {
                 <input
                   type="number"
                   name="quantity"
+                  min="0.01"
+                  step="any"
                   value={formData.quantity}
                   onChange={handleChange}
                   placeholder="e.g. 50"
@@ -274,18 +306,14 @@ export default function CreateListingPage() {
           {/* 6. Village Location */}
           <div>
             <label className="form-label font-bold">Your Village / Location</label>
-            <select
+            <input
               name="village"
+              required
+              maxLength={255}
               value={formData.village}
               onChange={handleChange}
               className="input-field bg-white"
-            >
-              {VILLAGES.map((v) => (
-                <option key={v.id} value={v.name}>
-                  {v.name} ({v.distance} km from center)
-                </option>
-              ))}
-            </select>
+            />
           </div>
 
           {/* 7. Image Upload & Previews */}
@@ -294,11 +322,12 @@ export default function CreateListingPage() {
 
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 mb-3">
               {images.map((img, idx) => (
-                <div key={idx} className="relative aspect-square rounded-xl overflow-hidden border border-gray-200 group">
-                  <img src={img} alt={`Upload ${idx}`} className="w-full h-full object-cover" />
+                <div key={img.url} className="relative aspect-square rounded-xl overflow-hidden border border-gray-200 group">
+                  <img src={img.url} alt={img.file.name} className="w-full h-full object-cover" />
                   <button
                     type="button"
                     onClick={() => removeImage(idx)}
+                    aria-label={`Remove ${img.file.name}`}
                     className="absolute top-1 right-1 bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs shadow-md"
                   >
                     ✕
@@ -312,7 +341,7 @@ export default function CreateListingPage() {
                   <span className="text-[10px] text-gray-500 font-semibold mt-1">+ Add Photo</span>
                   <input
                     type="file"
-                    accept="image/*"
+                    accept=".jpg,.jpeg,.png,.webp,.gif"
                     multiple
                     onChange={handleImageUpload}
                     className="sr-only"
@@ -321,7 +350,7 @@ export default function CreateListingPage() {
               )}
             </div>
             <p className="text-[11px] text-gray-400">
-              Clear photos of crops, livestock, or tractor attract 3x more local inquiries.
+              JPEG, PNG, WebP or GIF, up to 5 MB each.
             </p>
           </div>
 
@@ -330,6 +359,7 @@ export default function CreateListingPage() {
             <label className="form-label font-bold">Description / विवरण</label>
             <textarea
               name="description"
+              maxLength={1024}
               value={formData.description}
               onChange={handleChange}
               rows={4}
@@ -338,7 +368,7 @@ export default function CreateListingPage() {
             />
           </div>
 
-          {error && <p className="form-error text-center">{error}</p>}
+          {error && <p role="alert" className="form-error text-center">{error}</p>}
 
           {/* Submit CTA */}
           <button
@@ -352,7 +382,7 @@ export default function CreateListingPage() {
                 <span>Publishing Listing to Mandi...</span>
               </>
             ) : (
-              <span>Publish Listing (विज्ञापन प्रकाशित करें) →</span>
+              <span>Create Listing (विज्ञापन प्रकाशित करें) →</span>
             )}
           </button>
 

@@ -154,6 +154,12 @@ export function updateListing(id: number, input: unknown): Listing | undefined {
     if (next.status !== current.status && !transitions[current.status].includes(next.status)) {
       throw new ApiError(400, `Cannot change listing status from ${current.status} to ${next.status}`);
     }
+    if (current.status === 'sold') {
+      throw new ApiError(400, 'Sold listings cannot be edited');
+    }
+    if (current.status === 'expired' && (next.status !== 'active' || Object.keys(definedChanges).length !== 1)) {
+      throw new ApiError(400, 'Repost the expired listing before editing it');
+    }
     const expiresAt = current.status === 'expired' && next.status === 'active'
       ? new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString()
       : current.expires_at;

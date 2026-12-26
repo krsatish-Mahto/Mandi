@@ -71,7 +71,7 @@ export default function Footer() {
               <li><Link to="/create-listing" className="hover:text-green-400 text-gray-400">+ Post Free Listing</Link></li>
               <li><Link to="/auth" className="hover:text-green-400 text-gray-400">Farmer Registration</Link></li>
               <li><Link to="/chat" className="hover:text-green-400 text-gray-400">Direct Inquiries & Chat</Link></li>
-              <li><Link to="/profile" className="hover:text-green-400 text-gray-400">My Listings Dashboard</Link></li>
+              <li><Link to="/my-listings" className="hover:text-green-400 text-gray-400">My Listings Dashboard</Link></li>
             </ul>
           </div>
 

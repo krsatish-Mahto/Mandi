@@ -50,8 +50,8 @@
 
 ## 4. Current State (what works)
 
-- Marketplace feed, listing creation and chat still use mock data (`client/src/data/mockData.ts`). Authentication, profile views and profile updates use real API calls.
-- Pages: Home feed (filters, search, sort), Listing detail (gallery, comments w/ mock replies, seller card), Create listing (mock save → localStorage), Chat (mock auto-reply), Profile, Edit Profile, mandatory Profile Setup and email/password Auth.
+- Chat uses mock data (`client/src/data/mockData.ts`). Authentication, profile views, profile updates, listing creation, the feed, My Listings and numeric listing details use the API.
+- Pages: Home feed (12 per page, local filters, search, sort), My Listings (edit, pause, resume, sell, repost, delete), Listing detail (gallery, comments w/ mock replies, seller card), Create listing (multipart uploads), Chat (mock auto-reply), Profile, Edit Profile, mandatory Profile Setup and email/password Auth.
 - AuthProvider and `useAuth()` share authentication state. They persist the token, restore the current user through the API, clear expired or rejected sessions, and call the logout endpoint.
 - Incomplete profiles must complete `/profile/setup` before accessing protected marketplace pages. `userService` saves name, village, bio and profile pictures through the actual profile APIs. Server-confirmed profile updates refresh the shared auth state and completed profiles proceed to `/feed`.
 - `/profile` and `/profile/:id` load real public profiles and user listings. Owner details and actions are displayed only to the profile owner. The view preserves locally created prototype ads and navigation from mock sellers during the listing migration. `/profile/edit` loads the current user's data, uses the shared profile form to save details and photo changes, and redirects to the updated profile with success feedback.
@@ -90,7 +90,7 @@
 
 ## 7. Next Steps (in order)
 
-1. **Module 5 — Listings CRUD:** Task 5.3 is complete. Resume at task 5.4 in `docs/tasks.md` (listing status and expiration). Check the existing lifecycle rules against the checklist.
+1. **Module 6 ? Search & Filters:** Module 5 is complete. Resume at task 6.1 in the task tracker. The feed currently filters one page at a time.
 2. Work through one subtask at a time. Ask the user about unclear requirements or implementation choices before starting work that depends on the answer. Record verification and update progress after each subtask.
 3. Follow the module sequence in `docs/tasks.md` (Auth → Profile → Listings → Search → Comments → Chat → Notifications → pilot readiness).
 
@@ -105,4 +105,4 @@
 
 ---
 
-*Last updated: 2026-12-26 — completed task 5.3. Multipart listing creation stores up to five photos and deletes those files on owner deletion. All seven tests, server build and client typecheck passed.*
+*Last updated: 2026-12-26 ? completed Module 5. The two-account Chrome test covered publication, images, editing, ownership, pagination, marking sold and deletion. All seven standard tests, both builds and client typecheck passed.*

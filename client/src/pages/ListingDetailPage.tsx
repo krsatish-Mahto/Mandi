@@ -1,45 +1,51 @@
 import { useState, useEffect } from 'react';
 import type { FormEvent } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
+import { useListing, useListingDistance } from '../hooks/useListings';
+import { useUser } from '../hooks/useUser';
+import { ProfileListingCard } from './ProfilePage';
 import {
   getListingById,
   getCommentsForListing,
   addCommentToListing,
-  getStoredListings,
 } from '../data/mockData';
 import { formatPrice, getTimeAgo } from '../utils/helpers';
 import { useAuth } from '../hooks/useAuth';
-import ListingCard from '../components/Listings/ListingCard';
-import type { Comment, Listing } from '../types';
+import type { Comment } from '../types';
 
 export default function ListingDetailPage() {
   const { id } = useParams();
+  return <ListingDetail key={id} id={id} />;
+}
+
+function ListingDetail({ id }: { id?: string }) {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const [listing, setListing] = useState<Listing | null>(null);
+  const { state } = useLocation();
+  const remote = !!id && /^\d+$/.test(id);
+  const result = useListing(remote ? id : undefined);
+  const item = remote ? result?.listing : getListingById(id);
+  const distance = useListingDistance();
+  const listing = item && { ...item, distance: distance(item) };
+  const { snapshot } = useUser(remote ? listing?.seller.id : undefined);
   const [selectedImage, setSelectedImage] = useState(0);
-  const [comments, setComments] = useState<Comment[]>([]);
+  const [comments, setComments] = useState<Comment[]>(() => remote ? [] : getCommentsForListing(id));
   const [newComment, setNewComment] = useState('');
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    const item = getListingById(id);
-    if (item) {
-      setListing(item);
-      setSelectedImage(0);
-      setComments(getCommentsForListing(id));
-    }
-  }, [id]);
+  }, []);
 
+  if (remote && !result) return <p role="status" className="text-center py-16">Loading listing…</p>;
   if (!listing) {
     return (
       <div className="container-primary py-16 text-center">
         <div className="max-w-md mx-auto bg-white p-8 rounded-2xl border border-gray-200">
           <span className="text-4xl mb-3 block">🌾</span>
-          <h2 className="text-xl font-bold text-gray-900 mb-2">Listing Not Found</h2>
+          <h2 className="text-xl font-bold text-gray-900 mb-2">{result?.error ? 'Unable to load listing' : 'Listing Not Found'}</h2>
           <p className="text-sm text-gray-500 mb-6">
             This produce ad might have been sold or removed by the farmer.
           </p>
@@ -72,12 +78,9 @@ export default function ListingDetailPage() {
     }
   };
 
-  // Related items
-  const allListings = getStoredListings();
-  const relatedListings = allListings
-    .filter((l) => l.id !== listing.id && (l.category === listing.category || l.village === listing.village))
-    .slice(0, 3);
-
+  const relatedListings = snapshot.status === 'ready'
+    ? snapshot.data.listings.filter(row => row.id !== listing.id && row.status === 'active').slice(0, 3)
+    : [];
   const isBuying = listing.listing_type === 'buy';
 
   return (
@@ -85,6 +88,7 @@ export default function ListingDetailPage() {
       <div className="container-primary">
 
         {/* Breadcrumb */}
+        {state?.published && <p role="status" className="mb-4 text-green-800">Listing published successfully.</p>}
         <nav className="flex items-center gap-2 text-xs text-gray-500 mb-4 overflow-x-auto whitespace-nowrap">
           <Link to="/feed" className="hover:text-primary">Mandi Home</Link>
           <span>/</span>
@@ -98,26 +102,27 @@ export default function ListingDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
 
           {/* Left Column: Gallery & Description */}
-          <div className="lg:col-span-8 space-y-6">
+          <div className="lg:col-span-8 min-w-0 space-y-6">
 
             {/* Gallery Card */}
             <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs">
               {/* Main Image */}
               <div className="relative aspect-16/10 sm:aspect-16/9 bg-gray-100 overflow-hidden">
-                <img
-                  src={listing.images?.[selectedImage] || 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=1000&auto=format&fit=crop&q=80'}
+                {!listing.images.length && <div className="grid h-full place-items-center text-gray-500">No image</div>}
+                {listing.images[selectedImage] && <img
+                  src={listing.images[selectedImage]}
                   alt={listing.title}
                   className="w-full h-full object-cover"
-                />
+                />}
 
                 {/* Sell / Buy Tag */}
-                <div className="absolute top-4 left-4 flex items-center gap-2">
+                <div className="absolute top-4 left-4 right-24 flex flex-wrap items-center gap-2">
                   <span
                     className={`px-3 py-1.5 text-xs font-bold rounded-full uppercase tracking-wider shadow-md ${
                       isBuying ? 'bg-amber-600 text-white' : 'bg-primary text-white'
                     }`}
                   >
-                    {isBuying ? 'Want to Buy' : 'For Sale'}
+                    {listing.status !== 'active' ? listing.status : isBuying ? 'Want to Buy' : 'For Sale'}
                   </span>
                   {listing.price_negotiable && (
                     <span className="bg-black/80 backdrop-blur-xs text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow-md">
@@ -140,11 +145,13 @@ export default function ListingDetailPage() {
 
               {/* Thumbnail Strip */}
               {listing.images?.length > 1 && (
-                <div className="p-3 bg-gray-50 flex items-center gap-2 border-t border-gray-100">
+                <div className="p-3 bg-gray-50 flex items-center gap-2 overflow-x-auto border-t border-gray-100">
                   {listing.images.map((img, idx) => (
                     <button
                       key={idx}
                       type="button"
+                      aria-label={`Show photo ${idx + 1}`}
+                      aria-pressed={idx === selectedImage}
                       onClick={() => setSelectedImage(idx)}
                       className={`w-16 h-16 rounded-lg overflow-hidden border-2 transition-all shrink-0 ${
                         selectedImage === idx ? 'border-primary shadow-sm scale-105' : 'border-gray-200 opacity-70 hover:opacity-100'
@@ -160,16 +167,16 @@ export default function ListingDetailPage() {
             {/* Product Details & Specs */}
             <div className="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 space-y-6 shadow-xs">
               <div>
-                <div className="flex items-center gap-2 text-xs font-bold text-primary uppercase tracking-wider mb-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-primary uppercase tracking-wider mb-2 break-words">
                   <span>🌾 {listing.category}</span>
                   <span>•</span>
-                  <span>📍 {listing.village} ({listing.distance} km away)</span>
+                  <span>📍 {listing.village} {listing.distance != null && `(${listing.distance} km away)`}</span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 leading-tight">
+                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 leading-tight break-words">
                   {listing.title}
                 </h1>
                 <p className="text-xs text-gray-400 mt-1">
-                  Posted {getTimeAgo(listing.created_at)} • {listing.views || 45} villagers viewed this
+                  Posted {getTimeAgo(listing.created_at)} • {listing.views} views
                 </p>
               </div>
 
@@ -179,10 +186,10 @@ export default function ListingDetailPage() {
                   <span className="text-xs text-gray-500 font-semibold block uppercase">Price</span>
                   <div className="flex items-baseline gap-2">
                     <span className="text-3xl font-bold text-primary">
-                      {formatPrice(listing.price)}
+                      {listing.price == null ? 'Contact seller' : formatPrice(listing.price)}
                     </span>
                     <span className="text-sm font-medium text-gray-600">
-                      / {listing.price_unit || listing.unit || 'unit'}
+                      {listing.price != null && `/ ${listing.price_unit || listing.unit || 'unit'}`}
                     </span>
                   </div>
                 </div>
@@ -207,7 +214,7 @@ export default function ListingDetailPage() {
                   </div>
                   <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
                     <p className="text-[11px] text-gray-500">Distance</p>
-                    <p className="text-sm font-bold text-primary">{listing.distance} km away</p>
+                    <p className="text-sm font-bold text-primary">{listing.distance == null ? 'Unavailable' : `${listing.distance} km away`}</p>
                   </div>
                   <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
                     <p className="text-[11px] text-gray-500">Negotiable</p>
@@ -224,17 +231,23 @@ export default function ListingDetailPage() {
                 </div>
               </div>
 
+              <div className="flex flex-wrap gap-2">
+                {['Like', 'Interested', 'Comment'].map(action => (
+                  <button key={action} type="button" disabled className="btn-secondary btn-small opacity-60">{action}</button>
+                ))}
+              </div>
+
               {/* Description */}
               <div>
                 <h3 className="text-base font-bold text-gray-900 mb-2">Description (विवरण)</h3>
-                <p className="text-sm sm:text-base text-gray-700 leading-relaxed whitespace-pre-line">
+                <p className="text-sm sm:text-base text-gray-700 leading-relaxed whitespace-pre-line break-words">
                   {listing.description}
                 </p>
               </div>
 
             </div>
 
-            {/* Comments & Public Q&A Section */}
+            {!remote && <>
             <div className="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 space-y-6 shadow-xs">
               <div className="flex items-center justify-between border-b border-gray-100 pb-4">
                 <div>
@@ -306,10 +319,11 @@ export default function ListingDetailPage() {
               </div>
             </div>
 
+            </>}
           </div>
 
           {/* Right Column: Seller Trust Card & Quick Actions */}
-          <div className="lg:col-span-4 space-y-6">
+          <div className="lg:col-span-4 min-w-0 break-words space-y-6">
 
             {/* Seller Card */}
             <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs sticky top-24 space-y-5">
@@ -318,11 +332,11 @@ export default function ListingDetailPage() {
               </h3>
 
               <div className="flex items-center gap-4">
-                <img
-                  src={listing.seller?.avatar || 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80'}
-                  alt={listing.seller?.name}
+                {listing.seller.avatar && <img
+                  src={listing.seller.avatar}
+                  alt={listing.seller.name}
                   className="w-16 h-16 rounded-full object-cover border-2 border-primary shadow-xs"
-                />
+                />}
                 <div>
                   <div className="flex items-center gap-1.5">
                     <h4 className="text-base font-bold text-gray-900">
@@ -332,11 +346,7 @@ export default function ListingDetailPage() {
                       <span className="text-primary text-sm" title="Verified Village Producer">✓</span>
                     )}
                   </div>
-                  <p className="text-xs text-gray-500">{listing.seller?.village} • {listing.seller?.role}</p>
-                  <div className="flex items-center gap-1 text-xs text-amber-500 font-bold mt-1">
-                    <span>★ {listing.seller?.rating || 4.9}</span>
-                    <span className="text-gray-400 font-normal">({listing.seller?.reviewsCount || 12} trades)</span>
-                  </div>
+                  <p className="text-xs text-gray-500">{listing.seller.village}</p>
                 </div>
               </div>
 
@@ -347,24 +357,25 @@ export default function ListingDetailPage() {
               )}
 
               {/* Action Buttons */}
-              <div className="space-y-2.5 pt-2">
+              {user?.id === listing.seller.id && <Link to="/my-listings" className="btn-secondary">Manage Listings</Link>}
+              {listing.status === 'active' && user?.id !== listing.seller.id && listing.seller.id && <div className="space-y-2.5 pt-2">
                 <button
                   type="button"
-                  onClick={() => navigate(`/chat?user=${listing.seller?.id || 'u1'}&listing=${listing.id}`)}
+                  onClick={() => navigate(`/chat?user=${listing.seller.id}&listing=${listing.id}`)}
                   className="w-full btn-primary flex items-center justify-center gap-2 py-3.5 text-sm rounded-xl shadow-md hover:shadow-lg"
                 >
                   <span className="text-lg">💬</span>
                   <span>Direct Chat with Seller (चैट करें)</span>
                 </button>
 
-                <a
-                  href={`tel:${listing.seller?.phone || '+919876543210'}`}
+                {listing.seller.phone && <a
+                  href={`tel:${listing.seller.phone}`}
                   className="w-full btn-secondary flex items-center justify-center gap-2 py-3 text-sm rounded-xl text-center"
                 >
                   <span className="text-base">📞</span>
-                  <span>Call {listing.seller?.phone || '+91 98765...'}</span>
-                </a>
-              </div>
+                  <span>Call {listing.seller.phone}</span>
+                </a>}
+              </div>}
 
               {/* Trust Guarantee Note */}
               <div className="border-t border-gray-100 pt-4 space-y-2 text-[11px] text-gray-500">
@@ -392,11 +403,11 @@ export default function ListingDetailPage() {
         {relatedListings.length > 0 && (
           <div className="mt-12 pt-8 border-t border-gray-200">
             <h3 className="text-xl font-bold text-gray-900 mb-6">
-              More Produce From Nearby Villages
+              More from Seller
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
               {relatedListings.map((rel) => (
-                <ListingCard key={rel.id} listing={rel} />
+                <ProfileListingCard key={rel.id} listing={rel} />
               ))}
             </div>
           </div>

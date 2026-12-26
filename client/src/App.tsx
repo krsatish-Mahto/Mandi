@@ -9,6 +9,7 @@ import ListingDetailPage from './pages/ListingDetailPage';
 import CreateListingPage from './pages/CreateListingPage';
 import ChatPage from './pages/ChatPage';
 import ProfilePage from './pages/ProfilePage';
+import MyListingsPage from './pages/MyListingsPage';
 import ProfileSetupPage from './pages/ProfileSetupPage';
 import EditProfilePage from './pages/EditProfilePage';
 import { VILLAGES } from './data/mockData';
@@ -51,6 +52,7 @@ function App() {
             <Route path="/listings/:id" element={<ListingDetailPage />} />
             <Route path="/create-listing" element={<CreateListingPage />} />
             <Route path="/chat" element={<ChatPage />} />
+            <Route path="/my-listings" element={<MyListingsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/profile/edit" element={<EditProfilePage />} />
             <Route path="/profile/:id" element={<ProfilePage />} />

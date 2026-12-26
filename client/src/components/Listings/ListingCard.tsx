@@ -1,9 +1,9 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { formatPrice, getTimeAgo } from '../../utils/helpers';
-import type { Listing } from '../../types';
+import type { DetailListing } from '../../services/listingService';
 
 interface ListingCardProps {
-  listing?: Listing;
+  listing?: DetailListing;
 }
 
 export default function ListingCard({ listing }: ListingCardProps) {
@@ -19,12 +19,12 @@ export default function ListingCard({ listing }: ListingCardProps) {
       {/* Image & Badges */}
       <div className="relative aspect-4/3 overflow-hidden bg-gray-100">
         <Link to={`/listings/${listing.id}`}>
-          <img
-            src={listing.images?.[0] || 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=600&auto=format&fit=crop&q=80'}
+          {listing.images[0] ? <img
+            src={listing.images[0]}
             alt={listing.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             loading="lazy"
-          />
+          /> : <div className="grid h-full place-items-center text-gray-500">No image</div>}
         </Link>
 
         {/* Sell / Buy Pill Overlay */}
@@ -46,7 +46,7 @@ export default function ListingCard({ listing }: ListingCardProps) {
         {/* Distance Badge */}
         <div className="absolute bottom-2.5 left-2.5 bg-black/75 backdrop-blur-xs text-white text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm">
           <span>📍</span>
-          <span>{listing.village} • {listing.distance} km</span>
+          <span>{listing.village} {listing.distance != null && `? ${listing.distance} km`}</span>
         </div>
       </div>
 
@@ -58,10 +58,10 @@ export default function ListingCard({ listing }: ListingCardProps) {
           <div className="flex items-baseline justify-between gap-2 mb-1.5">
             <div className="flex items-baseline gap-1">
               <span className="text-xl font-bold text-primary">
-                {formatPrice(listing.price)}
+                {listing.price == null ? 'Price on request' : formatPrice(listing.price)}
               </span>
               <span className="text-xs text-gray-500 font-medium">
-                / {listing.price_unit || listing.unit || 'unit'}
+                {listing.price != null && (listing.price_unit || listing.unit) && '/ ' + (listing.price_unit || listing.unit)}
               </span>
             </div>
             {listing.quantity && (
@@ -82,11 +82,11 @@ export default function ListingCard({ listing }: ListingCardProps) {
         {/* Seller Info & Time footer */}
         <div className="pt-3 border-t border-gray-100 flex items-center justify-between mt-2">
           <div className="flex items-center gap-2">
-            <img
-              src={listing.seller?.avatar || 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=80&auto=format&fit=crop&q=80'}
-              alt={listing.seller?.name || 'Seller'}
+            {listing.seller.avatar && <img
+              src={listing.seller.avatar}
+              alt={listing.seller.name}
               className="w-6 h-6 rounded-full object-cover border border-gray-200"
-            />
+            />}
             <div className="text-[11px] leading-tight">
               {listing.seller?.id ? (
                 <Link to={`/profile/${encodeURIComponent(listing.seller.id)}`} className="block font-semibold text-gray-800 hover:text-primary truncate max-w-[100px]">

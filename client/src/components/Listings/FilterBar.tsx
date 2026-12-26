@@ -1,6 +1,7 @@
 import { CATEGORIES } from '../../data/mockData';
 
 interface FilterBarProps {
+  hasDistance: boolean;
   selectedCategory: string;
   onSelectCategory: (category: string) => void;
   selectedDistance: string;
@@ -12,6 +13,7 @@ interface FilterBarProps {
 }
 
 export default function FilterBar({
+  hasDistance,
   selectedCategory,
   onSelectCategory,
   selectedDistance,
@@ -35,12 +37,13 @@ export default function FilterBar({
         {/* Category Horizontal Scrollable Pills */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
           {CATEGORIES.map((cat) => {
-            const isSelected = selectedCategory === cat.id;
+            const id = cat.id === 'grains' ? 'produce' : cat.id;
+            const isSelected = selectedCategory === id;
             return (
               <button
                 key={cat.id}
                 type="button"
-                onClick={() => onSelectCategory(cat.id)}
+                onClick={() => onSelectCategory(id)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                   isSelected
                     ? 'bg-primary text-white shadow-xs'
@@ -52,6 +55,7 @@ export default function FilterBar({
               </button>
             );
           })}
+          <button type="button" onClick={() => onSelectCategory('other')} className="px-3 py-1.5 rounded-full text-xs font-semibold bg-gray-100">Other</button>
         </div>
 
         {/* Controls Row: Distance + Type + Sort */}
@@ -63,6 +67,7 @@ export default function FilterBar({
             {distances.map((d) => (
               <button
                 key={d.value}
+                disabled={!hasDistance && d.value !== 'all'}
                 type="button"
                 onClick={() => onSelectDistance(d.value)}
                 className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
@@ -117,7 +122,7 @@ export default function FilterBar({
               className="bg-gray-50 border border-gray-200 text-gray-700 text-xs py-1 px-2.5 rounded-lg focus:outline-none focus:border-primary cursor-pointer"
             >
               <option value="recent">⏱️ Most Recent</option>
-              <option value="nearest">📍 Nearest Village</option>
+              <option disabled={!hasDistance} value="nearest">📍 Nearest Village</option>
               <option value="price_asc">₹ Price: Low to High</option>
               <option value="price_desc">₹ Price: High to Low</option>
             </select>

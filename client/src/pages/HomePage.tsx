@@ -1,8 +1,8 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import FilterBar from '../components/Listings/FilterBar';
 import ListingCard from '../components/Listings/ListingCard';
-import { getStoredListings } from '../data/mockData';
+import { useListings, useListingDistance } from '../hooks/useListings';
 import type { Village } from '../types';
 
 interface HomePageProps {
@@ -12,7 +12,8 @@ interface HomePageProps {
 
 export default function HomePage({ searchQuery = '', activeVillage = null }: HomePageProps) {
   const [searchParams] = useSearchParams();
-  const initialCategory = searchParams.get('category') || 'all';
+  const category = searchParams.get('category');
+  const initialCategory = category === 'grains' ? 'produce' : category || 'all';
 
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [selectedDistance, setSelectedDistance] = useState('all');
@@ -20,11 +21,21 @@ export default function HomePage({ searchQuery = '', activeVillage = null }: Hom
   const [sortBy, setSortBy] = useState('recent');
   const [localSearch, setLocalSearch] = useState('');
 
-  const listings = useMemo(() => getStoredListings(), []);
+  const requestedPage = Number(searchParams.get('page'));
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const result = useListings(page);
+  const distance = useListingDistance();
+  const listings = (result?.data?.listings ?? []).map(item => ({ ...item, distance: distance(item) }));
+  const totalPages = Math.ceil((result?.data?.total ?? 0) / (result?.data?.limit ?? 12));
+  const hasDistance = listings.some(item => item.distance != null);
+  const pageUrl = (target: number) => {
+    const params = new URLSearchParams(searchParams);
+    params.set('page', String(target));
+    return '/feed?' + params;
+  };
 
   // Filter and sort listings
-  const filteredListings = useMemo(() => {
-    return listings.filter((item) => {
+  const filteredListings = listings.filter((item) => {
       // Category filter
       if (selectedCategory !== 'all' && item.category !== selectedCategory) {
         return false;
@@ -33,7 +44,7 @@ export default function HomePage({ searchQuery = '', activeVillage = null }: Hom
       // Distance filter
       if (selectedDistance !== 'all') {
         const maxDist = parseFloat(selectedDistance);
-        if (item.distance > maxDist) return false;
+        if (item.distance == null || item.distance > maxDist) return false;
       }
 
       // Listing Type filter (sell / buy)
@@ -56,18 +67,17 @@ export default function HomePage({ searchQuery = '', activeVillage = null }: Hom
       return true;
     }).sort((a, b) => {
       if (sortBy === 'nearest') {
-        return (a.distance || 0) - (b.distance || 0);
+        return (a.distance ?? Infinity) - (b.distance ?? Infinity);
       }
       if (sortBy === 'price_asc') {
-        return (a.price || 0) - (b.price || 0);
+        return (a.price ?? Infinity) - (b.price ?? Infinity);
       }
       if (sortBy === 'price_desc') {
-        return (b.price || 0) - (a.price || 0);
+        return (b.price ?? -Infinity) - (a.price ?? -Infinity);
       }
       // 'recent' by default
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
-  }, [listings, selectedCategory, selectedDistance, selectedType, sortBy, searchQuery, localSearch]);
 
   const resetFilters = () => {
     setSelectedCategory('all');
@@ -139,7 +149,7 @@ export default function HomePage({ searchQuery = '', activeVillage = null }: Hom
                 </div>
                 <div className="w-px h-8 bg-white/20"></div>
                 <div>
-                  <p className="text-2xl font-extrabold text-green-300">1.2K+</p>
+                  <p className="text-2xl font-extrabold text-green-300">{result?.data?.total ?? "?"} </p>
                   <p className="text-[11px] text-green-200/80 uppercase tracking-wider">Live Listings</p>
                 </div>
                 <div className="w-px h-8 bg-white/20"></div>
@@ -204,6 +214,7 @@ export default function HomePage({ searchQuery = '', activeVillage = null }: Hom
 
       {/* Sticky Filter Bar */}
       <FilterBar
+        hasDistance={hasDistance}
         selectedCategory={selectedCategory}
         onSelectCategory={setSelectedCategory}
         selectedDistance={selectedDistance}
@@ -226,7 +237,7 @@ export default function HomePage({ searchQuery = '', activeVillage = null }: Hom
                 : 'All Fresh Listings'}
             </h2>
             <span className="text-xs font-semibold bg-green-100 text-primary px-2.5 py-0.5 rounded-full">
-              {filteredListings.length} {filteredListings.length === 1 ? 'item' : 'items'}
+              {filteredListings.length} {filteredListings.length === 1 ? 'item' : 'items'} on this page
             </span>
           </div>
 
@@ -241,7 +252,9 @@ export default function HomePage({ searchQuery = '', activeVillage = null }: Hom
         </div>
 
         {/* Listings Grid */}
-        {filteredListings.length > 0 ? (
+        {!result ? <p role="status">Loading listings?</p> : !result.data ? (
+          <p role="alert">Could not load listings. <button className="underline" onClick={() => window.location.reload()}>Retry</button></p>
+        ) : filteredListings.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
             {filteredListings.map((listing) => (
               <ListingCard key={listing.id} listing={listing} />
@@ -273,6 +286,13 @@ export default function HomePage({ searchQuery = '', activeVillage = null }: Hom
               </Link>
             </div>
           </div>
+        )}
+        {result?.data && (totalPages > 1 || page > 1) && (
+          <nav aria-label="Listing pages" className="flex items-center justify-center gap-4 mt-6">
+            {page > 1 && <Link className="btn-secondary btn-small" to={pageUrl(Math.min(page - 1, Math.max(1, totalPages)))}>Previous</Link>}
+            <span>Page {page} of {Math.max(1, totalPages)}</span>
+            {page < totalPages && <Link className="btn-secondary btn-small" to={pageUrl(page + 1)}>Next</Link>}
+          </nav>
         )}
 
       </div>

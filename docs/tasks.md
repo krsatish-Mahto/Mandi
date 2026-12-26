@@ -16,7 +16,7 @@ Work on one numbered subtask at a time. Before starting it, confirm the scope wi
 - Verify the subtask against its checklist. Record the result, check off verified items, and report the next subtask before starting it. Leave unfinished and unverified items open.
 - Finish the module's completion check in the [implementation order](#recommended-implementation-order) before moving on, unless the user approves a change in order.
 
-**Current module:** 5, Listings CRUD. Task 5.3 is complete. Next is [5.4, Backend - Listing Status & Expiration](#54-backend---listing-status--expiration).
+**Current module:** 6, Search & Filters. Module 5 is complete. Next is [6.1, Backend - Search & Filter Queries](#61-backend---search--filter-queries).
 
 ---
 
@@ -28,7 +28,7 @@ Work on one numbered subtask at a time. Before starting it, confirm the scope wi
 | 2 | Database & Backend Setup | High | 24 | Done | None |
 | 3 | Authentication | High | 25 | Done | Database & Backend Setup, Frontend Setup |
 | 4 | User Profile | High | 32 | Done | Authentication |
-| 5 | Listings (CRUD) | High | 48 | In progress | User Profile |
+| 5 | Listings (CRUD) | High | 48 | Done | User Profile |
 | 6 | Search & Filters | High | 40 | Todo | Listings |
 | 7 | Comments System | Medium | 36 | Todo | Listings |
 | 8 | Direct Chat | Medium | 60 | Todo | User Profile, Listings |
@@ -299,7 +299,7 @@ Registration decision (2026-12-22): the user approved email and password only, f
 **Module Goal:** Implement create, read, update, delete listings with image uploads  
 **Priority:** High  
 **Estimated Hours:** 48  
-**Status:** In progress
+**Status:** Done
 
 **Dependencies:** User Profile (4)
 
@@ -337,65 +337,69 @@ Registration decision (2026-12-22): the user approved email and password only, f
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 4.3, 5.2
 
 #### 5.4 Backend - Listing Status & Expiration
-- [ ] Create endpoint to update listing status (active/inactive/sold)
-- [ ] Create background job/cron for auto-expiration after 30 days
-- [ ] Create soft delete for expired listings
-- [ ] Prevent operations on sold/expired listings
+- [x] Create endpoint to update listing status (active/inactive/sold)
+- [x] Create background job/cron for auto-expiration after 30 days
+- [x] Soft-delete expired listings from the public feed using the expired status
+- [x] Block edits to sold and expired listings
+- Verified all seven tests. Expiration retains the row and photos for reposting per WORKFLOW.md. Only the owner can repost with a status-only update, starting a new 30-day period. Owners can delete either status.
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 5.2
 
 #### 5.5 Frontend - Create Listing Page
-- [ ] Create CreateListingPage component
-- [ ] Add form fields: Type (Sell/Buy), Category, Title, Description, Quantity, Unit, Price, Negotiable, Images
-- [ ] Add image upload with preview (multiple images)
-- [ ] Add form validation (required fields, character limits)
-- [ ] Add "Create Listing" button
-- [ ] Show success message & redirect to listing detail
+- [x] Create CreateListingPage component
+- [x] Add form fields: Type (Sell/Buy), Category, Title, Description, Quantity, Unit, Price, Negotiable, Images
+- [x] Add image upload with preview (multiple images)
+- [x] Add form validation (required fields, character limits)
+- [x] Add "Create Listing" button
+- [x] Show success message & redirect to listing detail
+- The form sends multipart data to the API and refreshes the seller profile cache. The Chrome profile integration test verified two previews, publication, redirect, detail reload with a stored image and profile visibility. Both builds and client typecheck passed.
 - **Est. Hours:** 8 | **Priority:** High | **Dependencies:** 4.8
 
 #### 5.6 Frontend - Listing Detail Page
-- [ ] Create ListingDetailPage component
-- [ ] Display image carousel (primary image + thumbnails)
-- [ ] Display listing details: title, price, distance, quantity, negotiable
-- [ ] Display seller profile card
-- [ ] Display "More from Seller" (recent listings)
-- [ ] Show engagement buttons (like, interested, comment, share) - non-functional for now
-- [ ] Add "Direct Chat" button
-- [ ] Make page responsive (mobile & desktop)
+- [x] Create ListingDetailPage component
+- [x] Display image carousel (primary image + thumbnails)
+- [x] Display listing details: title, price, distance, quantity, negotiable
+- [x] Display seller profile card
+- [x] Display "More from Seller" (recent listings)
+- [x] Show engagement buttons (like, interested, comment, share). Share copies the link.
+- [x] Add "Direct Chat" button
+- [x] Make page responsive (mobile & desktop)
 - **Est. Hours:** 8 | **Priority:** High | **Dependencies:** 5.5
 
 #### 5.7 Frontend - My Listings Page
-- [ ] Create MyListingsPage component
-- [ ] Display all user's listings in card format
-- [ ] Add edit/delete buttons for each listing
-- [ ] Add status indicator (active, sold, expired)
-- [ ] Add "Mark as Sold" button
-- [ ] Show edit modal/page when user clicks edit
+- [x] Create MyListingsPage component
+- [x] Display all user's listings in card format
+- [x] Add edit/delete buttons for each listing
+- [x] Add status indicator (active, sold, expired)
+- [x] Add "Mark as Sold" button
+- [x] Show edit modal/page when user clicks edit
 - **Est. Hours:** 6 | **Priority:** High | **Dependencies:** 5.6
 
 #### 5.8 Frontend - Edit Listing Modal
-- [ ] Create EditListingModal component
-- [ ] Pre-fill form with current listing data
-- [ ] Allow updating: title, description, quantity, price, negotiable, status
-- [ ] Prevent image editing (show read-only)
-- [ ] Add "Update" button & success/error messages
-- [ ] Test update flow
+- [x] Create EditListingModal component
+- [x] Pre-fill form with current listing data
+- [x] Allow updating: title, description, quantity, price, negotiable, status
+- [x] Prevent image editing (show read-only)
+- [x] Add "Update" button & success/error messages
+- [x] Test update flow
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 5.7
 
 #### 5.9 Frontend - Listing Service & Hooks
-- [ ] Create listingService (API calls)
-- [ ] Create useListings hook (fetch & cache listings)
-- [ ] Create useListing hook (fetch single listing)
-- [ ] Create useMyListings hook (user's listings)
-- [ ] Implement listing creation helper
+- [x] Create listingService (API calls)
+- [x] Create useListings hook (fetch & cache listings)
+- [x] Create useListing hook (fetch single listing)
+- [x] Create useMyListings hook (user's listings)
+- [x] Implement listing creation helper
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 5.8
 
 #### 5.10 Integration - End-to-End Listing Flow
-- [ ] Test create listing from home page
-- [ ] Test view listing detail page
-- [ ] Test edit/delete listing from my listings
-- [ ] Test image uploads & display
-- [ ] Test pagination on listings list
+- [x] Test create listing from home page
+- [x] Test view listing detail page
+- [x] Test edit/delete listing from my listings
+- [x] Test image uploads & display
+- [x] Test pagination on listings list
 - **Est. Hours:** 4 | **Priority:** High | **Dependencies:** 5.9
+
+- Verified in Chrome at mobile and desktop widths. The seller posted a sale with two photos from the feed. A second account opened it and could not edit or delete it. The owner edited it, paused and resumed it, marked it sold and deleted it. Twelve buy listings exercised both pages. API tests verified expiry and reposting. Both builds, client typecheck, all seven standard tests and the browser integration test passed.
 
 ---
 

@@ -180,13 +180,29 @@ test('complete profile workflow and persistence in a real browser', { timeout: 1
     assert.ok(completed.profile_picture_url?.startsWith('/uploads/'));
     t.diagnostic('Required fields, invalid image handling, partial save, returning login and successful retry passed.');
 
-    // Posting is still the marketplace prototype, but its normal UI entry
-    // point must only become available after successful profile completion.
-    await page.goto(`${webUrl}/create-listing`);
+    // A completed profile can publish a listing and view it after a reload.
+    await page.goto(webUrl + '/feed');
+    await page.getByRole('link', { name: /Post Free Listing/ }).first().click();
     await page.locator('input[name="title"]').fill('Profile integration vegetables');
     await page.locator('input[name="price"]').fill('25');
-    await page.getByRole('button', { name: /Publish Listing/ }).click();
-    await page.waitForURL(/\/listings\/lst-\d+$/);
+    await page.locator('input[type=file]').setInputFiles([
+      { name: 'first.png', mimeType: 'image/png', buffer: secondPhoto },
+      { name: 'second.png', mimeType: 'image/png', buffer: secondPhoto },
+    ]);
+    await page.getByAltText('first.png').waitFor();
+    await page.getByAltText('second.png').waitFor();
+    await page.getByRole('button', { name: /Create Listing/ }).click();
+    await page.waitForURL(/\/listings\/\d+$/);
+    await page.getByText('Listing published successfully.').waitFor();
+    const detailUrl = page.url();
+    await page.getByRole('button', { name: 'Show photo 2' }).click();
+    await page.locator('button[aria-pressed="true"][aria-label="Show photo 2"]').waitFor();
+    await page.reload();
+    await page.getByRole('heading', { name: 'Profile integration vegetables' }).waitFor();
+    await page.waitForFunction(() => {
+      const image = document.querySelector<HTMLImageElement>('img[alt="Profile integration vegetables"]');
+      return image && image.naturalWidth > 0;
+    });
     await page.goto(`${webUrl}/profile`);
     await page.getByRole('heading', { name: 'Integration Member' }).waitFor();
     await page.getByText('Profile integration vegetables', { exact: true }).waitFor();
@@ -240,6 +256,76 @@ test('complete profile workflow and persistence in a real browser', { timeout: 1
     await page.waitForURL((url) => url.origin === webUrl && ['/feed', '/profile'].includes(url.pathname));
     await page.goto(`${webUrl}/profile/setup`);
     await page.waitForURL(`${webUrl}/feed`);
+    const ownerToken = await page.evaluate(() => localStorage.getItem('token'));
+    const headers = { Authorization: 'Bearer ' + ownerToken };
+    const buyer = await browser.newPage({ viewport: { width: 1280, height: 860 } });
+    const registration = await buyer.request.post(apiUrl + '/api/auth/register', {
+      data: { email: 'buyer@example.test', password },
+    });
+    const account = (await registration.json()).data;
+    const buyerHeaders = { Authorization: 'Bearer ' + account.token };
+    const profileUrl = apiUrl + '/api/users/' + account.user.id;
+    await buyer.request.put(profileUrl, {
+      headers: buyerHeaders, data: { full_name: 'Buyer', village_name: 'Rampur', bio: 'Buying vegetables' },
+    });
+    await buyer.request.post(profileUrl + '/profile-picture', {
+      headers: buyerHeaders, multipart: { image: { name: 'buyer.png', mimeType: 'image/png', buffer: firstPhoto } },
+    });
+    await buyer.goto(webUrl);
+    await buyer.evaluate(token => localStorage.setItem('token', token), account.token);
+    await buyer.goto(webUrl + '/feed');
+    await buyer.getByRole('link', { name: 'Profile integration vegetables' }).first().click();
+    await buyer.waitForURL(detailUrl);
+    await buyer.getByRole('heading', { name: 'Profile integration vegetables' }).waitFor();
+    assert.equal(await buyer.getByText('Manage Listings', { exact: true }).count(), 0);
+    const listingUrl = apiUrl + '/api' + new URL(detailUrl).pathname;
+    assert.equal((await buyer.request.put(listingUrl, { headers: buyerHeaders, data: { status: 'sold' } })).status(), 403);
+    assert.equal((await buyer.request.delete(listingUrl, { headers: buyerHeaders })).status(), 403);
+
+    await page.goto(webUrl + '/my-listings');
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    const modal = page.getByRole('dialog');
+    assert.equal(await modal.locator('[name=title]').inputValue(), 'Profile integration vegetables');
+    assert.equal(await modal.locator('img').count(), 2);
+    await modal.locator('[name=title]').fill('Edited vegetables');
+    await modal.locator('[name=price]').fill('40');
+    await modal.locator('[name=quantity]').fill('12');
+    await modal.locator('[name=status]').selectOption('inactive');
+    await modal.getByRole('button', { name: 'Update' }).click();
+    await page.getByText('Listing updated.').waitFor();
+    await page.getByText('inactive', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await modal.locator('[name=status]').selectOption('active');
+    await modal.getByRole('button', { name: 'Update' }).click();
+    await page.getByText('active', { exact: true }).waitFor();
+    await buyer.reload();
+    await buyer.getByRole('heading', { name: 'Edited vegetables' }).waitFor();
+
+    for (let i = 0; i < 12; i++) {
+      const created = await page.request.post(apiUrl + '/api/listings', {
+        headers, data: { title: 'Seeds ' + i, category: 'seeds', listing_type: 'buy', village_name: 'Sonpur' },
+      });
+      assert.equal(created.status(), 201);
+    }
+    await buyer.goto(webUrl + '/feed');
+    await buyer.getByRole('link', { name: 'Next', exact: true }).click();
+    await buyer.getByText('Page 2 of 2').waitFor();
+    await buyer.getByRole('heading', { name: 'Edited vegetables' }).waitFor();
+    await buyer.getByRole('link', { name: 'Previous', exact: true }).click();
+    await buyer.getByRole('heading', { name: 'Seeds 11' }).waitFor();
+    await buyer.close();
+
+    await page.reload();
+    const vegetables = page.locator('article').filter({ hasText: 'Edited vegetables' });
+    page.once('dialog', dialog => dialog.accept());
+    await vegetables.getByRole('button', { name: 'Mark as Sold' }).click();
+    await vegetables.getByText('sold', { exact: true }).waitFor();
+    assert.equal(await vegetables.getByRole('button', { name: 'Edit' }).count(), 0);
+    page.once('dialog', dialog => dialog.accept());
+    await vegetables.getByRole('button', { name: 'Delete' }).click();
+    await page.getByText('Listing deleted.').waitFor();
+    assert.equal((await page.request.get(listingUrl)).status(), 404);
+    t.diagnostic('Two-account listing ownership, editing, pagination, sale and deletion passed.');
     t.diagnostic('API restart, browser reload, photo persistence, logout revocation and returning completed login passed.');
   } catch (error) {
     if (page && !page.isClosed()) {

@@ -103,7 +103,7 @@ function mapPublicProfile(user: ApiPublicProfile): User {
 }
 
 export function mapUser(user: ApiUser): User {
-  return { ...mapPublicProfile(user), email: user.email ?? undefined, phone: user.phone_number ?? undefined };
+  return { ...mapPublicProfile(user), latitude: user.latitude, longitude: user.longitude, email: user.email ?? undefined, phone: user.phone_number ?? undefined };
 }
 
 export const userService = {
@@ -142,6 +142,7 @@ export const userService = {
     const response = await api.get<ApiResponse<ApiProfileListing[]>>(`/users/${encodeURIComponent(id)}/listings`, { signal });
     return response.data.data.map((listing) => ({
       id: String(listing.id),
+      detailPath: '/listings/' + listing.id,
       title: listing.title,
       listing_type: listing.listing_type,
       price: listing.price,

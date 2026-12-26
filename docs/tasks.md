@@ -16,7 +16,7 @@ Work on one numbered subtask at a time. Before starting it, confirm the scope wi
 - Verify the subtask against its checklist. Record the result, check off verified items, and report the next subtask before starting it. Leave unfinished and unverified items open.
 - Finish the module's completion check in the [implementation order](#recommended-implementation-order) before moving on, unless the user approves a change in order.
 
-**Current module:** 7, Comments System. Module 6 is complete. Next is [7.1, Backend - Comment Model & Queries](#71-backend---comment-model--queries).
+**Current stage:** [Pilot readiness](#pilot-readiness). All nine development modules are complete. Local tests passed. Deployment and field checks remain open.
 
 ---
 
@@ -30,9 +30,9 @@ Work on one numbered subtask at a time. Before starting it, confirm the scope wi
 | 4 | User Profile | High | 32 | Done | Authentication |
 | 5 | Listings (CRUD) | High | 48 | Done | User Profile |
 | 6 | Search & Filters | High | 40 | Done | Listings |
-| 7 | Comments System | Medium | 36 | Todo | Listings |
-| 8 | Direct Chat | Medium | 60 | Todo | User Profile, Listings |
-| 9 | Notifications | Medium | 24 | Todo | Authentication, Chat, Comments, Listings |
+| 7 | Comments System | Medium | 36 | Done | Listings |
+| 8 | Direct Chat | Medium | 60 | Done | User Profile, Listings |
+| 9 | Notifications | Medium | 24 | Done | Authentication, Chat, Comments, Listings |
 
 ---
 
@@ -502,89 +502,91 @@ Registration decision (2026-12-22): the user approved email and password only, f
 **Module Goal:** Implement public comments on listings  
 **Priority:** Medium  
 **Estimated Hours:** 36  
-**Status:** Todo  
+**Status:** Done
 **Dependencies:** Listings (5)
 
 ### Sub-tasks
 
 #### 7.1 Backend - Comment Model & Queries
-- [ ] Create Comment model with fields: id, listing_id, user_id, content, parent_comment_id (for replies), created_at
-- [ ] Create queries: getCommentsByListing, createComment, deleteComment, getCommentReplies
-- [ ] Add comment validation (min/max length)
-- [ ] Add soft delete for comments
+- [x] Create Comment model with fields: id, listing_id, user_id, content, parent_comment_id (for replies), created_at
+- [x] Create queries: getCommentsByListing, createComment, deleteComment, getCommentReplies
+- [x] Add comment validation (min/max length)
+- [x] Add soft delete for comments
 - **Est. Hours:** 3 | **Priority:** Medium | **Dependencies:** 5
 
 #### 7.2 Backend - Comment Endpoints
-- [ ] GET /api/listings/:id/comments - Get all comments for a listing (with pagination)
-- [ ] POST /api/listings/:id/comments - Create new comment
-- [ ] DELETE /api/comments/:id - Delete comment (owner or admin only)
-- [ ] POST /api/comments/:id/replies - Reply to a comment
-- [ ] GET /api/comments/:id/replies - Get comment replies
-- [ ] Add ownership validation
+- [x] GET /api/listings/:id/comments - Get all comments for a listing (with pagination)
+- [x] POST /api/listings/:id/comments - Create new comment
+- [x] DELETE /api/comments/:id - Delete comment (owner or admin only)
+- [x] POST /api/comments/:id/replies - Reply to a comment
+- [x] GET /api/comments/:id/replies - Get comment replies
+- [x] Add ownership validation
 - **Est. Hours:** 5 | **Priority:** Medium | **Dependencies:** 7.1
 
 #### 7.3 Backend - Comment Notifications
-- [ ] Create notification when comment posted on seller's listing
-- [ ] Create notification when comment replied to
-- [ ] Store notifications in database
-- [ ] Verify comment notifications are saved for the intended recipients. The user-facing API is tracked in 9.2.
+- [x] Create notification when comment posted on seller's listing
+- [x] Create notification when comment replied to
+- [x] Store notifications in database
+- [x] Verify comment notifications are saved for the intended recipients. The user-facing API is tracked in 9.2.
 - **Est. Hours:** 4 | **Priority:** Medium | **Dependencies:** 7.2
 
 #### 7.4 Frontend - Comments Section Component
-- [ ] Create CommentsSection component
-- [ ] Display all comments in nested thread format (replies indented)
-- [ ] Show comment author, timestamp, content
-- [ ] Add reply button/input
-- [ ] Add delete button (if owner)
-- [ ] Implement infinite scroll or pagination
+- [x] Create CommentsSection component
+- [x] Display all comments in nested thread format (replies indented)
+- [x] Show comment author, timestamp, content
+- [x] Add reply button/input
+- [x] Add delete button (if owner)
+- [x] Implement infinite scroll or pagination
 - **Est. Hours:** 6 | **Priority:** Medium | **Dependencies:** 5.6
 
 #### 7.5 Frontend - Comment Input
-- [ ] Create CommentInput component
-- [ ] Add text area for comment
-- [ ] Add character counter (max 500 chars)
-- [ ] Add submit button
-- [ ] Add loading/error states
-- [ ] Implement reply functionality (prefill with @username)
+- [x] Create CommentInput component
+- [x] Add text area for comment
+- [x] Add character counter (max 500 chars)
+- [x] Add submit button
+- [x] Add loading/error states
+- [x] Implement reply functionality (prefill with @username)
 - **Est. Hours:** 4 | **Priority:** Medium | **Dependencies:** 7.4
 
 #### 7.6 Frontend - Like & Interested Buttons (Placeholder)
-- [ ] Create engagement button component (👍 Like, ❤️ Interested, 💬 Comment, 📤 Share)
-- [ ] Add click handlers (non-functional for now, just UI)
-- [ ] Display count badges
-- [ ] Style with correct colors & icons
-- [ ] Test button styling on different screen sizes
+- [x] Create engagement button component (👍 Like, ❤️ Interested, 💬 Comment, 📤 Share)
+- [x] Add click handlers. Like is local only, Share copies the link and Comment jumps to the thread.
+- [x] Display count badges
+- [x] Style with correct colors & icons
+- [x] Test button styling on different screen sizes
 - **Est. Hours:** 3 | **Priority:** Medium | **Dependencies:** 5.6
 
 #### 7.7 Frontend - Comment Service & Hooks
-- [ ] Create commentService (API calls)
-- [ ] Create useComments hook (fetch comments)
-- [ ] Create useComment hook (create/delete comment)
-- [ ] Implement optimistic updates (show comment immediately, update server)
+- [x] Create commentService (API calls)
+- [x] Create useComments hook (fetch comments)
+- [x] Create useComment hook (create/delete comment)
+- [x] Implement optimistic updates (show comment immediately, update server)
 - **Est. Hours:** 4 | **Priority:** Medium | **Dependencies:** 7.6
 
 #### 7.8 Integration - Comments Flow
-- [ ] Test post comment on listing detail page
-- [ ] Test reply to comment
-- [ ] Test delete comment
-- [ ] Test comment notifications (placeholder)
-- [ ] Test comment display & threading
+- [x] Test post comment on listing detail page
+- [x] Test reply to comment
+- [x] Test delete comment
+- [x] Verify notification records and recipients
+- [x] Test comment display & threading
 - **Est. Hours:** 3 | **Priority:** Medium | **Dependencies:** 7.7
 
 #### 7.9 Backend - Interested Functionality (Phase 2)
-- [ ] Create Interest model (user_id, listing_id)
-- [ ] POST /api/listings/:id/interested - Mark as interested
-- [ ] DELETE /api/listings/:id/interested - Unmark interested
-- [ ] GET /api/listings/:id/interested - Get interested count & users
-- [ ] Create notification when user marks interested
+- [x] Create Interest model (user_id, listing_id)
+- [x] POST /api/listings/:id/interested - Mark as interested
+- [x] DELETE /api/listings/:id/interested - Unmark interested
+- [x] GET /api/listings/:id/interested - Get interested count & users
+- [x] Create notification when user marks interested
 - **Est. Hours:** 4 | **Priority:** Medium | **Dependencies:** 7.1
 
 #### 7.10 Frontend - Interested Functionality (Phase 2)
-- [ ] Implement "Interested" button functionality
-- [ ] Toggle interested state
-- [ ] Show interested count
-- [ ] Add to notifications
+- [x] Implement "Interested" button functionality
+- [x] Toggle interested state
+- [x] Show interested count
+- [x] Add to notifications
 - **Est. Hours:** 2 | **Priority:** Medium | **Dependencies:** 7.9
+
+- Verified in Chrome using two accounts. Posting, optimistic rollback, one-level replies, deletion, interest toggling and persistence passed. API tests checked pagination, author and admin permissions, deleted parents, notification recipients and duplicate interest requests. Both builds, client typecheck and all seven standard tests passed.
 
 ---
 
@@ -593,7 +595,7 @@ Registration decision (2026-12-22): the user approved email and password only, f
 **Module Goal:** Implement real-time 1-on-1 messaging with seen status  
 **Priority:** Medium  
 **Estimated Hours:** 60  
-**Status:** Todo  
+**Status:** Done
 **Dependencies:** User Profile (4), Listings (5)
 
 Complete conversation history (8.15) after the conversation endpoints (8.2), so the frontend chat pages can use it when they are connected.
@@ -601,129 +603,131 @@ Complete conversation history (8.15) after the conversation endpoints (8.2), so 
 ### Sub-tasks
 
 #### 8.1 Backend - Conversation & Message Models
-- [ ] Create Conversation model (listing_id, buyer_id, seller_id, created_at, updated_at)
-- [ ] Create Message model (conversation_id, sender_id, receiver_id, content, is_seen, seen_at)
-- [ ] Create queries: getConversations, getConversationMessages, createMessage, markMessageAsSeen
-- [ ] Add message validation (max length, non-empty)
-- [ ] Create unique constraint on conversations (listing, buyer, seller)
+- [x] Create Conversation model (listing_id, buyer_id, seller_id, created_at, updated_at)
+- [x] Create Message model (conversation_id, sender_id, receiver_id, content, is_seen, seen_at)
+- [x] Create queries: getConversations, getConversationMessages, createMessage, markMessageAsSeen
+- [x] Add message validation (max length, non-empty)
+- [x] Create unique constraint on conversations (listing, buyer, seller)
 - **Est. Hours:** 4 | **Priority:** Medium | **Dependencies:** 5, 4
 
 #### 8.2 Backend - Conversation Endpoints
-- [ ] GET /api/conversations - Get all conversations for user
-- [ ] GET /api/conversations/:id - Get single conversation with messages
-- [ ] POST /api/conversations/listing/:id - Create/get conversation for listing
-- [ ] GET /api/conversations/:id/messages?page=1 - Get paginated messages
-- [ ] Add pagination & sorting (newest first)
+- [x] GET /api/conversations - Get all conversations for user
+- [x] GET /api/conversations/:id - Get single conversation with messages
+- [x] POST /api/conversations/listing/:id - Create/get conversation for listing
+- [x] GET /api/conversations/:id/messages?page=1 - Get paginated messages
+- [x] Add pagination & sorting (newest first)
 - **Est. Hours:** 4 | **Priority:** Medium | **Dependencies:** 8.1
 
 #### 8.3 Backend - WebSocket Implementation
-- [ ] Set up Socket.io server
-- [ ] Implement socket events: connect, disconnect, join_conversation, leave_conversation
-- [ ] Implement send_message, receive_message events
-- [ ] Implement mark_as_seen event
-- [ ] Test socket connections & message delivery
+- [x] Set up Socket.io server
+- [x] Implement socket events: connect, disconnect, join_conversation, leave_conversation
+- [x] Implement send_message, receive_message events
+- [x] Implement mark_as_seen event
+- [x] Test socket connections & message delivery
 - **Est. Hours:** 6 | **Priority:** Medium | **Dependencies:** 2.2
 
 #### 8.4 Backend - Message Service
-- [ ] Create message persistence (save to database)
-- [ ] Create seen status update logic
-- [ ] Create conversation update logic (last_message_at, last_message_content)
-- [ ] Implement socket room management (conversations)
-- [ ] Add user online/offline status
+- [x] Create message persistence (save to database)
+- [x] Create seen status update logic
+- [x] Create conversation update logic (last_message_at, last_message_content)
+- [x] Implement socket room management (conversations)
+- [x] Add user online/offline status
 - **Est. Hours:** 5 | **Priority:** Medium | **Dependencies:** 8.3
 
 #### 8.5 Backend - Chat Handlers
-- [ ] Create socket handlers file: chatHandlers.js
-- [ ] Handle: send_message, mark_as_seen, join_conversation, leave_conversation
-- [ ] Broadcast messages to receiver
-- [ ] Broadcast seen status
-- [ ] Handle disconnections gracefully
-- [ ] Add error handling & logging
+- [x] Create socket handlers file: chatHandlers.ts
+- [x] Handle: send_message, mark_as_seen, join_conversation, leave_conversation
+- [x] Broadcast messages to receiver
+- [x] Broadcast seen status
+- [x] Handle disconnections gracefully
+- [x] Add error handling & logging
 - **Est. Hours:** 6 | **Priority:** Medium | **Dependencies:** 8.4
 
 #### 8.6 Backend - Chat Endpoints
-- [ ] POST /api/conversations/:id/send-message - Send message (REST fallback)
-- [ ] POST /api/conversations/:id/mark-seen - Mark messages as seen
-- [ ] DELETE /api/conversations/:id - Delete conversation
-- [ ] Test endpoints with postman/insomnia
+- [x] POST /api/conversations/:id/send-message - Send message (REST fallback)
+- [x] POST /api/conversations/:id/mark-seen - Mark messages as seen
+- [x] DELETE /api/conversations/:id - Delete conversation
+- [x] Test endpoints with automated HTTP and Socket.IO integration tests
 - **Est. Hours:** 4 | **Priority:** Medium | **Dependencies:** 8.5
 
 #### 8.7 Frontend - Socket.io Setup
-- [ ] Create Socket.io service wrapper
-- [ ] Implement useSocket hook for component integration
-- [ ] Handle socket connection/disconnection
-- [ ] Implement socket event listeners
-- [ ] Test socket connection from frontend
+- [x] Create Socket.io service wrapper
+- [x] Implement useSocket hook for component integration
+- [x] Handle socket connection/disconnection
+- [x] Implement socket event listeners
+- [x] Test socket connection from frontend
 - **Est. Hours:** 4 | **Priority:** Medium | **Dependencies:** 1.4
 
 #### 8.8 Frontend - Chat List Page
-- [ ] Create ChatListPage component
-- [ ] Display all conversations in list format
-- [ ] Show: seller/buyer name, last message preview, timestamp, unread indicator
-- [ ] Add delete conversation button
-- [ ] Add click to open chat
-- [ ] Test responsive layout
+- [x] Create ChatListPage component
+- [x] Display all conversations in list format
+- [x] Show: seller/buyer name, last message preview, timestamp, unread indicator
+- [x] Add delete conversation button
+- [x] Add click to open chat
+- [x] Test responsive layout
 - **Est. Hours:** 5 | **Priority:** Medium | **Dependencies:** 8.7
 
 #### 8.9 Frontend - Chat Detail Page
-- [ ] Create ChatDetailPage component
-- [ ] Display conversation header (seller/buyer, listing name, online status)
-- [ ] Display messages in chronological order
-- [ ] Show sender/receiver with alignment (left/right)
-- [ ] Display message status (✓ sent, ✓✓ seen)
-- [ ] Add timestamp for each message
-- [ ] Implement auto-scroll to latest message
+- [x] Create ChatDetailPage component
+- [x] Display conversation header (seller/buyer, listing name, online status)
+- [x] Display messages in chronological order
+- [x] Show sender/receiver with alignment (left/right)
+- [x] Display message status (✓ sent, ✓✓ seen)
+- [x] Add timestamp for each message
+- [x] Implement auto-scroll to latest message
 - **Est. Hours:** 6 | **Priority:** Medium | **Dependencies:** 8.8
 
 #### 8.10 Frontend - Message Input & Sending
-- [ ] Create MessageInput component
-- [ ] Add text input field
-- [ ] Add send button
-- [ ] Implement message sending via Socket.io
-- [ ] Show loading state while sending
-- [ ] Handle send errors
-- [ ] Clear input after send
+- [x] Create MessageInput component
+- [x] Add text input field
+- [x] Add send button
+- [x] Implement message sending via Socket.io
+- [x] Show loading state while sending
+- [x] Handle send errors
+- [x] Clear input after send
 - **Est. Hours:** 4 | **Priority:** Medium | **Dependencies:** 8.9
 
 #### 8.11 Frontend - Real-time Message Receiving
-- [ ] Implement Socket.io event listener: new_message
-- [ ] Add message to chat instantly
-- [ ] Play notification sound (optional)
-- [ ] Handle message from disconnected user
-- [ ] Test message delivery
+- [x] Implement Socket.io event listener: new_message
+- [x] Add message to chat instantly
+- Optional notification sound deferred.
+- [x] Handle message from disconnected user
+- [x] Test message delivery
 - **Est. Hours:** 3 | **Priority:** Medium | **Dependencies:** 8.10
 
 #### 8.12 Frontend - Seen Status
-- [ ] Implement mark_as_seen on message when chat opened
-- [ ] Show ✓ (sent) vs ✓✓ (seen) status
-- [ ] Broadcast seen status to sender
-- [ ] Update sender's message view
-- [ ] Test seen status functionality
+- [x] Implement mark_as_seen on message when chat opened
+- [x] Show ✓ (sent) vs ✓✓ (seen) status
+- [x] Broadcast seen status to sender
+- [x] Update sender's message view
+- [x] Test seen status functionality
 - **Est. Hours:** 4 | **Priority:** Medium | **Dependencies:** 8.11
 
 #### 8.13 Frontend - Chat Service & Hooks
-- [ ] Create chatService (API calls for conversations, messages)
-- [ ] Create useConversations hook (fetch all conversations)
-- [ ] Create useConversation hook (fetch single conversation)
-- [ ] Create useChat hook (manage chat state, messages)
-- [ ] Implement message caching
+- [x] Create chatService (API calls for conversations, messages)
+- [x] Create useConversations hook (fetch all conversations)
+- [x] Create useConversation hook (fetch single conversation)
+- [x] Create useChat hook (manage chat state, messages)
+- [x] Cache messages in memory for the open conversation
 - **Est. Hours:** 4 | **Priority:** Medium | **Dependencies:** 8.12
 
 #### 8.14 Integration - Chat Flow
-- [ ] Test "Direct Chat" button from listing detail page
-- [ ] Test conversation creation (buyer → seller)
-- [ ] Test message sending & receiving
-- [ ] Test seen status
-- [ ] Test typing indicator (optional)
-- [ ] Test on mobile & desktop
+- [x] Test "Direct Chat" button from listing detail page
+- [x] Test conversation creation (buyer → seller)
+- [x] Test message sending & receiving
+- [x] Test seen status
+- Optional typing indicator deferred.
+- [x] Test on mobile & desktop
 - **Est. Hours:** 5 | **Priority:** Medium | **Dependencies:** 8.13
 
 #### 8.15 Backend - Conversation History
-- [ ] Persist all messages in database
-- [ ] Retrieve message history on page load
-- [ ] Implement pagination for old messages (load more)
-- [ ] Test message retrieval & ordering
+- [x] Persist all messages in database
+- [x] Retrieve message history on page load
+- [x] Implement pagination for old messages (load more)
+- [x] Test message retrieval & ordering
 - **Est. Hours:** 3 | **Priority:** Medium | **Dependencies:** 8.2
+
+- Verified in two Chrome sessions at mobile and desktop widths. Direct Chat opens the listing conversation, sends messages both ways, shows seen receipts and reloads history. The API and socket tests verified membership, deduplication on retry, offline delivery, pagination, per-account deletion and read-only history after listing deletion. All seven standard tests, both builds and client typecheck passed.
 
 ---
 
@@ -732,90 +736,90 @@ Complete conversation history (8.15) after the conversation endpoints (8.2), so 
 **Module Goal:** Implement in-app notifications for interests, comments, and messages  
 **Priority:** Medium  
 **Estimated Hours:** 24  
-**Status:** Todo  
+**Status:** Done
 **Dependencies:** Authentication (3), Chat (8), Comments (7), Listings (5)
 
 ### Sub-tasks
 
 #### 9.1 Backend - Notification Model
-- [ ] Create Notification model (user_id, type, related_id, message, read, created_at)
-- [ ] Notification types: new_comment, new_message, new_interest, listing_expired
-- [ ] Create queries: getUserNotifications, markAsRead, deleteNotification
-- [ ] Add notification validation
+- [x] Create Notification model (user_id, type, related_id, message, read, created_at)
+- [x] Notification types: new_comment, new_message, new_interest, listing_expired
+- [x] Create queries: getUserNotifications, markAsRead, deleteNotification
+- [x] Add notification validation
 - **Est. Hours:** 3 | **Priority:** Medium | **Dependencies:** 3, 8, 7, 5
 
 #### 9.2 Backend - Notification Endpoints
-- [ ] GET /api/notifications - Get user's notifications (paginated)
-- [ ] POST /api/notifications/:id/read - Mark notification as read
-- [ ] DELETE /api/notifications/:id - Delete notification
-- [ ] GET /api/notifications/count - Get unread notification count
-- [ ] Add user ownership validation
+- [x] GET /api/notifications - Get user's notifications (paginated)
+- [x] POST /api/notifications/:id/read - Mark notification as read
+- [x] DELETE /api/notifications/:id - Delete notification
+- [x] GET /api/notifications/count - Get unread notification count
+- [x] Add user ownership validation
 - **Est. Hours:** 3 | **Priority:** Medium | **Dependencies:** 9.1
 
 #### 9.3 Backend - Notification Service
-- [ ] Create notificationService functions: createNotification, notifyUser
-- [ ] Trigger notifications on: new comment, new message, new interest
-- [ ] Send notifications via Socket.io
-- [ ] Store notifications in database
-- [ ] Add notification deduplication (avoid duplicates)
+- [x] Create notificationService functions: createNotification, notifyUser
+- [x] Trigger notifications on: new comment, new message, new interest
+- [x] Send notifications via Socket.io
+- [x] Store notifications in database
+- [x] Add notification deduplication (avoid duplicates)
 - **Est. Hours:** 4 | **Priority:** Medium | **Dependencies:** 9.2
 
 #### 9.4 Backend - Socket.io Notifications
-- [ ] Emit notification events to user socket
-- [ ] Event: new_notification (send in real-time)
-- [ ] Event: notification_read
-- [ ] Event: notification_count_update
-- [ ] Test notification delivery
+- [x] Emit notification events to user socket
+- [x] Event: new_notification (send in real-time)
+- [x] Event: notification_read
+- [x] Event: notification_count_update
+- [x] Test notification delivery
 - **Est. Hours:** 3 | **Priority:** Medium | **Dependencies:** 8.5
 
 #### 9.5 Frontend - Notification Bell Component
-- [ ] Create NotificationBell component
-- [ ] Show unread notification count badge
-- [ ] Add click to open notification dropdown
-- [ ] Display recent notifications (5-10)
-- [ ] Add "View All" link
+- [x] Create NotificationBell component
+- [x] Show unread notification count badge
+- [x] Add click to open notification dropdown
+- [x] Display recent notifications (5-10)
+- [x] Add "View All" link
 - **Est. Hours:** 4 | **Priority:** Medium | **Dependencies:** 8.7
 
 #### 9.6 Frontend - Notification List Page
-- [ ] Create NotificationsPage component
-- [ ] Display all notifications in list format
-- [ ] Show notification type with icon (💬 comment, ❤️ interested, 📧 message)
-- [ ] Show notification message & timestamp
-- [ ] Add mark as read/unread buttons
-- [ ] Add delete button
-- [ ] Add filter by type (optional)
+- [x] Create NotificationsPage component
+- [x] Display all notifications in list format
+- [x] Show notification type with icon (💬 comment, ❤️ interested, 📧 message)
+- [x] Show notification message & timestamp
+- [x] Add mark as read/unread buttons
+- [x] Add delete button
+- [x] Add filter by type (optional)
 - **Est. Hours:** 4 | **Priority:** Medium | **Dependencies:** 9.5
 
 #### 9.7 Frontend - Real-time Notification Updates
-- [ ] Implement Socket.io listener: new_notification
-- [ ] Update notification bell count in real-time
-- [ ] Add notification to list instantly
-- [ ] Show notification toast (optional)
-- [ ] Test real-time updates
+- [x] Implement Socket.io listener: new_notification
+- [x] Update notification bell count in real-time
+- [x] Add notification to list instantly
+- [x] Show notification toast (optional)
+- [x] Test real-time updates
 - **Est. Hours:** 3 | **Priority:** Medium | **Dependencies:** 9.6
 
 #### 9.8 Frontend - Notification Service & Hooks
-- [ ] Create notificationService (API calls)
-- [ ] Create useNotifications hook (fetch notifications)
-- [ ] Create useNotificationCount hook (get unread count)
-- [ ] Implement Socket.io listeners
-- [ ] Add notification polling as fallback
+- [x] Create notificationService (API calls)
+- [x] Create useNotifications hook (fetch notifications)
+- [x] Create useNotificationCount hook (get unread count)
+- [x] Implement Socket.io listeners
+- [x] Add notification polling as fallback
 - **Est. Hours:** 3 | **Priority:** Medium | **Dependencies:** 9.7
 
 #### 9.9 Integration - End-to-End Notification Flow
-- [ ] Test notification when comment posted on listing
-- [ ] Test notification when interested button clicked
-- [ ] Test notification when message received
-- [ ] Test mark as read
-- [ ] Test notification bell update
-- [ ] Test delete notification
+- [x] Test notification when comment posted on listing
+- [x] Test notification when interested button clicked
+- [x] Test notification when message received
+- [x] Test mark as read
+- [x] Test notification bell update
+- [x] Test delete notification
 - **Est. Hours:** 4 | **Priority:** Medium | **Dependencies:** 9.8
 
 #### 9.10 Optional - Toast Notifications
-- [ ] Create Toast component (success, error, info)
-- [ ] Show toast on: message sent, comment posted, interest marked
-- [ ] Auto-dismiss after 3-4 seconds
-- [ ] Add close button
+- [x] Create Toast component (success, error, info)
+- [x] Show toast on: message sent, comment posted, interest marked
+- [x] Auto-dismiss after 3-4 seconds
+- [x] Add close button
 - **Est. Hours:** 2 | **Priority:** Low | **Dependencies:** 9.9
 
 ---
@@ -836,9 +840,10 @@ Complete conversation history (8.15) after the conversation endpoints (8.2), so 
 
 ### Pilot Readiness
 
-- [ ] Run automated checks for auth, listing ownership, search, and the two-user listing flow.
+- [x] Run automated checks for auth, listing ownership, search, and the two-user listing flow.
 - [ ] Test sign-in, posting, search, and contact on a low-end Android device with a slow connection. Verify the Hindi and English paths.
-- [ ] Configure the production environment, backups, and a restore procedure. Verify health checks and email/password authentication after deployment.
+- [x] Document backup and restore steps in README.md.
+- [ ] Configure the production environment and backups. Test a restore. Verify health checks and email/password authentication after deployment.
 - [ ] Confirm the pilot village cluster and launch scope with the user, then run the pilot.
 
 ---

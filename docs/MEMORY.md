@@ -50,8 +50,8 @@
 
 ## 4. Current State (what works)
 
-- Chat uses mock data (`client/src/data/mockData.ts`). Authentication, profile views, profile updates, listing creation, the feed, My Listings and numeric listing details use the API.
-- Pages: Home feed (12 per page, API filters, search, sort), My Listings (edit, pause, resume, sell, repost, delete), Listing detail (gallery, comments w/ mock replies, seller card), Create listing (multipart uploads), Chat (mock auto-reply), Profile, Edit Profile, mandatory Profile Setup and email/password Auth.
+- Direct chat uses authenticated Socket.IO and a REST fallback. Authentication, profile views, profile updates, listing creation, the feed, My Listings and numeric listing details use the API.
+- Pages: Home feed (12 per page, API filters, search, sort), My Listings (edit, pause, resume, sell, repost, delete), Listing detail (gallery, public comments with one level of replies, interest toggle, seller card), Create listing (multipart uploads), Chat (listing-specific conversations, receipts and history), Profile, Edit Profile, mandatory Profile Setup and email/password Auth.
 - AuthProvider and `useAuth()` share authentication state. They persist the token, restore the current user through the API, clear expired or rejected sessions, and call the logout endpoint.
 - Incomplete profiles must complete `/profile/setup` before accessing protected marketplace pages. `userService` saves name, village, bio and profile pictures through the actual profile APIs. Server-confirmed profile updates refresh the shared auth state and completed profiles proceed to `/feed`.
 - `/profile` and `/profile/:id` load real public profiles and user listings. Owner details and actions are displayed only to the profile owner. The view preserves locally created prototype ads and navigation from mock sellers during the listing migration. `/profile/edit` loads the current user's data, uses the shared profile form to save details and photo changes, and redirects to the updated profile with success feedback.
@@ -75,22 +75,22 @@
 | 4 | User Profile | Done |
 | 5 | Listings CRUD | Done |
 | 6 | Search & Filters | Done |
-| 7 | Comments + Interested | ⬜ Todo |
-| 8 | Direct Chat (Socket.io, seen status) | ⬜ Todo |
-| 9 | Notifications | ⬜ Todo |
+| 7 | Comments + Interested | Done |
+| 8 | Direct Chat (Socket.io, seen status) | Done |
+| 9 | Notifications | Done |
 
 ## 6. Known Gotchas / Debt
 
 - **Tailwind v4** — theme tokens are defined in `client/tailwind.config.ts` (full *replace*, not extend — add every used shade explicitly) and loaded via `@config` in `src/index.css`. Custom classes used: `xs:` breakpoint, `aspect-16/10`, `line-clamp-2`, `shadow-xs/xl`, colors: primary/dark/success…
-- **oxlint (not ESLint)** is the linter: `npm run lint --workspace=client`. Two existing warnings in Footer and ListingDetailPage are known and tolerated.
+- **oxlint (not ESLint)** is the linter: `npm run lint --workspace=client`. One existing warning in Footer remains.
 - Typecheck: `npm run typecheck --workspace=client` (`tsc --noEmit`, strict mode).
-- `npm test` runs the client user-service cache regression test and the server authentication, user-model and profile-endpoint integration tests, using temporary SQLite data for backend checks. `npm run test:profile` runs the isolated Playwright Core browser integration test with installed Chrome (or `MANDI_CHROME_PATH`). Add checks alongside the modules they cover.
+- `npm test` runs the client user-service cache regression test and the server authentication, user, profile, listing, comment, interest and chat tests, using temporary SQLite data for backend checks. `npm run test:profile` runs the isolated Playwright Core browser integration test with installed Chrome (or `MANDI_CHROME_PATH`). Add checks alongside the modules they cover.
 - The backend loads the root `.env` during npm workspace startup. Environment variables and an existing `server/.env` take precedence. Relative `DB_PATH` values resolve from `server/`. Vite reads frontend overrides (`VITE_API_URL` and `VITE_SOCKET_URL`) from `client/.env.local`.
 - A previous session had *claimed* the TS migration in this file while all sources were still JSX — always verify claims against the filesystem.
 
 ## 7. Next Steps (in order)
 
-1. **Module 7 - Comments System:** Module 6 is complete. Resume at task 7.1 in docs/tasks.md.
+1. **Pilot readiness:** Verify the deployed application, backups and Android workflow. Confirm the pilot village cluster and launch scope before inviting users.
 2. Work through one subtask at a time. Ask the user about unclear requirements or implementation choices before starting work that depends on the answer. Record verification and update progress after each subtask.
 3. Follow the module sequence in `docs/tasks.md` (Auth → Profile → Listings → Search → Comments → Chat → Notifications → pilot readiness).
 
@@ -105,4 +105,4 @@
 
 ---
 
-*Last updated: 2026-12-26 - completed Module 6. The feed filters before pagination. Distance uses optional saved coordinates. The seven standard tests, Chrome integration test, both builds and client typecheck passed.*
+*Last updated 2026-12-27. All nine development modules are complete. Notifications support a live bell, five recent items, paginated history, type filters, read and unread toggles, deletion, toasts and polling fallback. All seven automated tests, the two-account Chrome flow, builds and client typecheck passed. The existing Footer lint warning remains. README.md documents backup and restore. Production and field checks are pending.*

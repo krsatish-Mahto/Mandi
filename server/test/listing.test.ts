@@ -57,6 +57,11 @@ test('listing CRUD, validation, lifecycle and expiration', async () => {
     db.prepare('UPDATE listings SET expires_at = ? WHERE id IN (?, ?, ?)').run('2000-01-01 00:00:00', listing.id, wanted.id, old.id);
     assert.equal(expireListings(), 2);
     assert.equal(expireListings(), 0);
+    const notices = db.prepare("SELECT user_id, related_id FROM notifications WHERE type = 'listing_expired'").all();
+    assert.equal(notices.length, 2);
+    for (const expired of [old, wanted]) {
+      assert.ok(notices.some(row => row.user_id === expired.user_id && row.related_id === expired.id));
+    }
     assert.equal(getListingById(listing.id)?.status, 'sold');
     assert.equal(getListingById(old.id)?.status, 'expired');
     assert.equal(getListingById(wanted.id)?.status, 'expired');

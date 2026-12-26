@@ -1,17 +1,10 @@
 import type { Request, Response, NextFunction } from 'express';
 import { ApiError, asyncHandler, ok } from '../middleware/error.js';
+import { resourceId } from '../middleware/parameters.js';
 import { getListingsByUser } from '../models/listing.js';
 import { getUser, hasCompleteProfile, profileEditSchema, serializeOwnUser, updateUser, type User } from '../models/user.js';
 import { removeStoredImage, storeImages } from '../services/images.js';
 import { serializeListing } from './listings.controller.js';
-
-function profileId(req: Request): number {
-  const id = Number(req.params.id);
-  if (!/^[1-9]\d*$/.test(req.params.id) || !Number.isSafeInteger(id)) {
-    throw new ApiError(400, 'Invalid user ID');
-  }
-  return id;
-}
 
 function getActiveUser(id: number): User {
   const user = getUser(id);
@@ -20,14 +13,14 @@ function getActiveUser(id: number): User {
 }
 
 export function requireProfileOwner(req: Request, _res: Response, next: NextFunction): void {
-  const id = profileId(req);
+  const id = resourceId(req, 'user');
   if (!req.user) throw new ApiError(401, 'Authentication required');
   if (req.user.id !== id) throw new ApiError(403, 'You can only edit your own profile');
   next();
 }
 
 export const getUserProfile = asyncHandler((req: Request, res: Response) => {
-  const user = getActiveUser(profileId(req));
+  const user = getActiveUser(resourceId(req, 'user'));
   ok(res, {
     id: user.id,
     full_name: user.full_name,
@@ -65,7 +58,7 @@ export const uploadProfilePicture = asyncHandler(async (req: Request, res: Respo
 });
 
 export const getUserListings = asyncHandler(async (req: Request, res: Response) => {
-  const userId = profileId(req);
+  const userId = resourceId(req, 'user');
   const owner = getActiveUser(userId);
   const rows = getListingsByUser(userId);
   ok(res, rows.map((r) => serializeListing(r, owner)));

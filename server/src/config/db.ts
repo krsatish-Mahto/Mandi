@@ -92,6 +92,8 @@ CREATE TABLE IF NOT EXISTS comments (
   created_at TEXT NOT NULL DEFAULT ${NOW}
 );
 CREATE INDEX IF NOT EXISTS idx_comments_listing ON comments(listing_id);
+CREATE INDEX IF NOT EXISTS idx_comments_threads ON comments(listing_id, parent_comment_id, id);
+CREATE INDEX IF NOT EXISTS idx_comments_replies ON comments(parent_comment_id, is_deleted, id);
 
 CREATE TABLE IF NOT EXISTS interests (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -127,6 +129,21 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id);
 CREATE INDEX IF NOT EXISTS idx_messages_receiver ON messages(receiver_id, is_seen);
+CREATE INDEX IF NOT EXISTS idx_messages_unread ON messages(conversation_id, receiver_id, is_seen, id);
+
+CREATE TABLE IF NOT EXISTS conversation_visibility (
+  conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  hidden_through INTEGER NOT NULL,
+  PRIMARY KEY (conversation_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS message_requests (
+  sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  request_id TEXT NOT NULL,
+  message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+  PRIMARY KEY (sender_id, request_id)
+);
 
 CREATE TABLE IF NOT EXISTS notifications (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

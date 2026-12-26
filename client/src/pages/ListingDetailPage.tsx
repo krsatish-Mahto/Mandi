@@ -1,5 +1,9 @@
 import { useState, useEffect } from 'react';
-import type { FormEvent } from 'react';
+import { chatService } from '../services/chatService';
+import { useConversations } from '../hooks/useConversations';
+import CommentsSection from '../components/Listings/CommentsSection';
+import EngagementButtons from '../components/Listings/EngagementButtons';
+import { useComments } from '../hooks/useComments';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useListing, useListingDistance } from '../hooks/useListings';
 import { useUser } from '../hooks/useUser';
@@ -7,11 +11,9 @@ import { ProfileListingCard } from './ProfilePage';
 import {
   getListingById,
   getCommentsForListing,
-  addCommentToListing,
 } from '../data/mockData';
 import { formatPrice, getTimeAgo } from '../utils/helpers';
 import { useAuth } from '../hooks/useAuth';
-import type { Comment } from '../types';
 
 export default function ListingDetailPage() {
   const { id } = useParams();
@@ -20,6 +22,9 @@ export default function ListingDetailPage() {
 
 function ListingDetail({ id }: { id?: string }) {
   const navigate = useNavigate();
+  const { refresh } = useConversations();
+  const [opening, setOpening] = useState(false);
+  const [chatError, setChatError] = useState('');
   const { user } = useAuth();
 
   const { state } = useLocation();
@@ -30,10 +35,8 @@ function ListingDetail({ id }: { id?: string }) {
   const listing = item && { ...item, distance: distance(item) };
   const { snapshot } = useUser(remote ? listing?.seller.id : undefined);
   const [selectedImage, setSelectedImage] = useState(0);
-  const [comments, setComments] = useState<Comment[]>(() => remote ? [] : getCommentsForListing(id));
-  const [newComment, setNewComment] = useState('');
-  const [commentSubmitting, setCommentSubmitting] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const comments = useComments(remote ? '/listings/' + id + '/comments' : '');
+  const previousComments = remote ? [] : getCommentsForListing(id);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -57,26 +60,19 @@ function ListingDetail({ id }: { id?: string }) {
     );
   }
 
-  const handleAddComment = (e: FormEvent) => {
-    e.preventDefault();
-    if (!newComment.trim()) return;
-
-    setCommentSubmitting(true);
-    setTimeout(() => {
-      const added = addCommentToListing(listing.id, newComment, user);
-      setComments([added, ...comments]);
-      setNewComment('');
-      setCommentSubmitting(false);
-    }, 400);
-  };
-
-  const handleShare = () => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(window.location.href);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2500);
+  async function openChat() {
+    if (!listing || opening) return;
+    setOpening(true);
+    setChatError('');
+    try {
+      const conversation = await chatService.open(listing.id);
+      refresh();
+      navigate('/chat/' + conversation.id);
+    } catch {
+      setChatError('Could not open this conversation. Please try again.');
+      setOpening(false);
     }
-  };
+  }
 
   const relatedListings = snapshot.status === 'ready'
     ? snapshot.data.listings.filter(row => row.id !== listing.id && row.status === 'active').slice(0, 3)
@@ -131,16 +127,6 @@ function ListingDetail({ id }: { id?: string }) {
                   )}
                 </div>
 
-                {/* Share Button */}
-                <button
-                  type="button"
-                  onClick={handleShare}
-                  className="absolute top-4 right-4 bg-white/90 backdrop-blur-xs hover:bg-white text-gray-800 p-2.5 rounded-full shadow-md transition-all text-sm font-semibold flex items-center gap-1.5"
-                  title="Share this listing"
-                >
-                  <span>🔗</span>
-                  <span className="text-xs">{copiedLink ? 'Copied!' : 'Share'}</span>
-                </button>
               </div>
 
               {/* Thumbnail Strip */}
@@ -231,11 +217,8 @@ function ListingDetail({ id }: { id?: string }) {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                {['Like', 'Interested', 'Comment'].map(action => (
-                  <button key={action} type="button" disabled className="btn-secondary btn-small opacity-60">{action}</button>
-                ))}
-              </div>
+              {remote && <EngagementButtons id={listing.id} active={listing.status === 'active'}
+                count={comments.data?.count ?? 0} owner={listing.seller.id === user?.id} />}
 
               {/* Description */}
               <div>
@@ -247,79 +230,16 @@ function ListingDetail({ id }: { id?: string }) {
 
             </div>
 
-            {!remote && <>
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 space-y-6 shadow-xs">
-              <div className="flex items-center justify-between border-b border-gray-100 pb-4">
-                <div>
-                  <h3 className="text-lg font-bold text-gray-900">
-                    Public Questions & Inquiries ({comments.length})
-                  </h3>
-                  <p className="text-xs text-gray-500">
-                    Ask questions about pickup, quantity discount, or inspection
-                  </p>
-                </div>
-              </div>
-
-              {/* Add Comment Form */}
-              <form onSubmit={handleAddComment} className="space-y-3">
-                <textarea
-                  value={newComment}
-                  onChange={(e) => setNewComment(e.target.value)}
-                  placeholder="Ask a question about this listing (e.g. Is price negotiable for bulk pickup?)"
-                  rows={2}
-                  className="w-full px-4 py-3 text-sm border border-gray-300 rounded-xl focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
-                  required
-                />
-                <div className="flex justify-end">
-                  <button
-                    type="submit"
-                    disabled={commentSubmitting}
-                    className="btn-primary text-xs sm:text-sm py-2 px-5 rounded-full"
-                  >
-                    {commentSubmitting ? 'Posting...' : 'Post Public Question (सवाल पूछें)'}
-                  </button>
-                </div>
-              </form>
-
-              {/* Comments Thread */}
-              <div className="space-y-4 pt-2">
-                {comments.length > 0 ? (
-                  comments.map((c) => (
-                    <div key={c.id} className="bg-gray-50 p-4 rounded-xl border border-gray-100 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <img
-                            src={c.user?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=60&auto=format&fit=crop&q=80'}
-                            alt={c.user?.name}
-                            className="w-6 h-6 rounded-full object-cover"
-                          />
-                          <span className="text-xs font-bold text-gray-800">{c.user?.name}</span>
-                          <span className="text-[10px] text-gray-400">({c.user?.village || 'Local'})</span>
-                        </div>
-                        <span className="text-[10px] text-gray-400">{getTimeAgo(c.created_at)}</span>
-                      </div>
-                      <p className="text-xs sm:text-sm text-gray-700 pl-8">{c.text}</p>
-
-                      {/* Seller Reply if present */}
-                      {c.reply && (
-                        <div className="ml-8 mt-2 bg-green-50/70 border-l-2 border-primary p-3 rounded-r-lg">
-                          <div className="flex items-center gap-1.5 text-[11px] font-bold text-primary mb-1">
-                            <span>🧑‍🌾 {listing.seller?.name || 'Seller'} (Seller Response):</span>
-                          </div>
-                          <p className="text-xs text-gray-700">{c.reply}</p>
-                        </div>
-                      )}
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-xs text-gray-400 text-center py-4">
-                    No questions yet. Be the first to ask!
-                  </p>
-                )}
-              </div>
-            </div>
-
-            </>}
+            {remote ? <CommentsSection thread={comments} active={listing.status === 'active'} /> :
+              <section className="bg-white rounded-2xl p-5 space-y-4">
+                {previousComments.map(row => (
+                  <article key={row.id}>
+                    <strong>{row.user.name}</strong>
+                    <p>{row.text}</p>
+                    {row.reply && <p className="ml-5">{row.reply}</p>}
+                  </article>
+                ))}
+              </section>}
           </div>
 
           {/* Right Column: Seller Trust Card & Quick Actions */}
@@ -361,13 +281,15 @@ function ListingDetail({ id }: { id?: string }) {
               {listing.status === 'active' && user?.id !== listing.seller.id && listing.seller.id && <div className="space-y-2.5 pt-2">
                 <button
                   type="button"
-                  onClick={() => navigate(`/chat?user=${listing.seller.id}&listing=${listing.id}`)}
+                  disabled={opening || !remote}
+                  onClick={openChat}
                   className="w-full btn-primary flex items-center justify-center gap-2 py-3.5 text-sm rounded-xl shadow-md hover:shadow-lg"
                 >
                   <span className="text-lg">💬</span>
                   <span>Direct Chat with Seller (चैट करें)</span>
                 </button>
 
+                {chatError && <p role="alert" className="form-error">{chatError}</p>}
                 {listing.seller.phone && <a
                   href={`tel:${listing.seller.phone}`}
                   className="w-full btn-secondary flex items-center justify-center gap-2 py-3 text-sm rounded-xl text-center"

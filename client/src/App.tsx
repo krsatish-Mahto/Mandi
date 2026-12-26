@@ -6,6 +6,7 @@ import HomePage from './pages/HomePage';
 import AuthPage from './pages/AuthPage';
 import ListingDetailPage from './pages/ListingDetailPage';
 import CreateListingPage from './pages/CreateListingPage';
+import NotificationsPage from './pages/NotificationsPage';
 import ChatPage from './pages/ChatPage';
 import ProfilePage from './pages/ProfilePage';
 import MyListingsPage from './pages/MyListingsPage';
@@ -36,7 +37,8 @@ function App() {
             <Route path="/feed" element={<HomePage />} />
             <Route path="/listings/:id" element={<ListingDetailPage />} />
             <Route path="/create-listing" element={<CreateListingPage />} />
-            <Route path="/chat" element={<ChatPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/chat/:id?" element={<ChatPage />} />
             <Route path="/my-listings" element={<MyListingsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/profile/edit" element={<EditProfilePage />} />

@@ -18,6 +18,16 @@ declare global {
   }
 }
 
+export function optionalUserId(req: Request): number | undefined {
+  const header = req.headers.authorization;
+  if (!header) return undefined;
+  try {
+    return verifyToken(header.startsWith('Bearer ') ? header.slice(7) : '').id;
+  } catch {
+    throw new ApiError(401, 'Invalid or expired token');
+  }
+}
+
 export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;

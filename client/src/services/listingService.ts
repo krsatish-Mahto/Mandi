@@ -75,8 +75,8 @@ export interface ListingChanges {
 
 const changes = new EventTarget();
 
-function invalidate(ownerId: string) {
-  userService.invalidateUser(ownerId);
+export function invalidateListings(ownerId?: string) {
+  if (ownerId) userService.invalidateUser(ownerId);
   changes.dispatchEvent(new Event('change'));
 }
 
@@ -95,17 +95,17 @@ export const listingService = {
     const response = await api.post<ApiResponse<{ listing: ApiListing }>>('/listings', body, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
-    invalidate(ownerId);
+    invalidateListings(ownerId);
     return String(response.data.data.listing.id);
   },
 
   async update(ownerId: string, id: string, fields: ListingChanges) {
     await api.put('/listings/' + id, fields);
-    invalidate(ownerId);
+    invalidateListings(ownerId);
   },
 
   async remove(ownerId: string, id: string) {
     await api.delete('/listings/' + id);
-    invalidate(ownerId);
+    invalidateListings(ownerId);
   },
 };

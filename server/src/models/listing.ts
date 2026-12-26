@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { storeNotification } from '../services/notifications.js';
 import { db } from '../config/db.js';
 import { ApiError } from '../middleware/error.js';
 
@@ -81,12 +82,25 @@ function readListing(id: number): Listing | undefined {
 
 export function expireListings(now = new Date()): number {
   const timestamp = now.toISOString();
-  const result = db.prepare(`
-    UPDATE listings SET status = 'expired', updated_at = ?
-    WHERE is_deleted = 0 AND status IN ('active', 'inactive')
-      AND julianday(expires_at) <= julianday(?)
-  `).run(timestamp, timestamp);
-  return Number(result.changes);
+  const publish: Array<() => void> = [];
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const expired = db.prepare(`
+      UPDATE listings SET status = 'expired', updated_at = ?
+      WHERE is_deleted = 0 AND status IN ('active', 'inactive')
+        AND julianday(expires_at) <= julianday(?)
+      RETURNING id, user_id, title
+    `).all(timestamp, timestamp) as unknown as Pick<Listing, 'id' | 'user_id' | 'title'>[];
+    for (const listing of expired) {
+      publish.push(storeNotification(listing.user_id, 'listing_expired', listing.id, listing.title + ' has expired'));
+    }
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+  for (const send of publish) send();
+  return publish.length;
 }
 
 export function getAllListings(limit = -1, offset = 0): Listing[] {
@@ -166,9 +180,9 @@ export function getListingPage(page: number, limit: number, filters: ListingFilt
     (distance !== undefined ? ' AND distance <= ?' : '');
   if (distance !== undefined) params.push(distance);
   const sort = ordering[filters.sort ?? 'recent'];
+  expireListings();
   db.exec('BEGIN IMMEDIATE');
   try {
-    expireListings();
     const { total } = db.prepare('SELECT COUNT(*) AS total FROM (' + query + ')').get(...params) as { total: number };
     const rows = db.prepare('SELECT results.*, (SELECT COUNT(*) FROM comments WHERE listing_id = results.id AND is_deleted = 0) AS comments_count FROM (' +
       query + ') AS results ORDER BY ' + sort + ' LIMIT ? OFFSET ?')
@@ -184,6 +198,13 @@ export function getListingPage(page: number, limit: number, filters: ListingFilt
 export function getListingById(id: number): Listing | undefined {
   expireListings();
   return readListing(id);
+}
+
+export function requireListing(id: number, writing = false) {
+  const listing = getListingById(id);
+  if (!listing) throw new ApiError(404, 'Listing not found');
+  if (writing && listing.status !== 'active') throw new ApiError(400, 'This listing is closed to new activity');
+  return listing;
 }
 
 export function getListingsByUser(userId: number): Listing[] {
@@ -210,10 +231,10 @@ export function createListing(userId: number, input: unknown): Listing {
 
 export function updateListing(id: number, input: unknown): Listing | undefined {
   const changes = listingUpdateSchema.parse(input);
+  const now = new Date();
+  expireListings(now);
   db.exec('BEGIN IMMEDIATE');
   try {
-    const now = new Date();
-    expireListings(now);
     const current = readListing(id);
     if (!current) {
       db.exec('COMMIT');

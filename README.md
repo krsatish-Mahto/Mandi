@@ -129,6 +129,12 @@ Search by title, description or village and combine category, type, price and di
 Set optional coordinates under Edit Profile to enable radius filters and nearest sorting.
 Listings posted in the saved village include those coordinates publicly.
 Use My Listings to edit, pause, resume, mark sold, repost or delete your own listings.
+Active listing pages support public comments, one level of replies and interest toggles.
+Comment authors can delete their posts. Set ADMIN_USER_IDS to a comma-separated list of
+trusted user IDs on the server to allow comment moderation.
+Direct Chat opens a private conversation from an active listing. Messages persist across
+reloads and show sent and seen receipts. Deleting a conversation hides the existing
+history for your account. The other participant keeps their copy.
 You can also inspect seeded listings at
 `GET /api/users/:id/listings` using the user ID from
 `POST /api/auth/login` or `GET /api/auth/me`.
@@ -152,6 +158,20 @@ and configure a private, randomly generated `JWT_SECRET` of at least 32 bytes.
 Generate a secret locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`
 and store it in the deployment environment. The development fallback and the
 old example placeholder are rejected in production.
+
+### Backup and restore
+
+Stop all API instances before copying the SQLite file at `DB_PATH` and the
+entire `UPLOAD_DIR` into the same dated backup. Include any SQLite sidecar
+files beside the database. Relative paths resolve from the server directory.
+Keep the backup private and retain the production configuration separately.
+
+Restore into an isolated directory first. Set `DB_PATH` and `UPLOAD_DIR` to
+the restored copies and start the API with the matching application version.
+Check `/api/health`, sign in with a test account and verify listing images,
+chat history and notification read state. For production recovery, stop the
+API, preserve the current files, switch both paths to the verified restore
+and repeat the checks after restarting.
 
 ---
 

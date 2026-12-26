@@ -1,8 +1,9 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { verifyToken } from '../services/jwt.js';
+import { optionalUserId } from '../middleware/auth.js';
+import { pagination, resourceId } from '../middleware/parameters.js';
 import { ApiError, asyncHandler, ok } from '../middleware/error.js';
-import { createListing, deleteListing, getListingById, getListingPage, listingCreateSchema, updateListing, type Listing } from '../models/listing.js';
+import { createListing, deleteListing, requireListing, getListingPage, listingCreateSchema, updateListing, type Listing } from '../models/listing.js';
 import { isListingImage, removeListingImages, removeStoredImage, storeImages } from '../services/images.js';
 import { getUser, hasCompleteProfile, type User } from '../models/user.js';
 
@@ -42,32 +43,14 @@ export function serializeListing(row: Listing, seller?: User) {
   };
 }
 
-function listingId(req: Request): number {
-  const id = Number(req.params.id);
-  if (!/^[1-9]\d*$/.test(req.params.id) || !Number.isSafeInteger(id)) {
-    throw new ApiError(400, 'Invalid listing ID');
-  }
-  return id;
-}
-
 function findListing(req: Request): Listing {
-  const listing = getListingById(listingId(req));
-  if (!listing) throw new ApiError(404, 'Listing not found');
-  return listing;
+  return requireListing(resourceId(req, 'listing'));
 }
 
 function findOwnedListing(req: Request): Listing {
   const listing = findListing(req);
   if (listing.user_id !== req.user!.id) throw new ApiError(403, 'You can only manage your own listings');
   return listing;
-}
-
-function positiveInteger(value: unknown, name: string, fallback: number): number {
-  if (value === undefined) return fallback;
-  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
-    throw new ApiError(400, `Invalid ${name}`);
-  }
-  return Number(value);
 }
 
 const numeric = z.string().regex(/^\d+(?:\.\d+)?$/).transform(Number).pipe(z.number().finite());
@@ -84,14 +67,8 @@ const filterSchema = z.object({
 }).strict();
 
 function searchOrigin(req: Request) {
-  const header = req.headers.authorization;
-  if (!header) return undefined;
-  let id: number;
-  try {
-    id = verifyToken(header.startsWith('Bearer ') ? header.slice(7) : '').id;
-  } catch {
-    throw new ApiError(401, 'Invalid or expired token');
-  }
+  const id = optionalUserId(req);
+  if (!id) return undefined;
   const user = getUser(id);
   if (user?.latitude == null || user.longitude == null) return undefined;
   return { latitude: user.latitude, longitude: user.longitude };
@@ -107,10 +84,7 @@ export const listListings = asyncHandler((req: Request, res: Response) => {
   if (!origin && (distance !== undefined || sort === 'nearest')) {
     throw new ApiError(400, 'Set a location in your profile to search by distance');
   }
-  const page = positiveInteger(req.query.page, 'page', 1);
-  const limit = positiveInteger(req.query.limit, 'limit', 20);
-  if (limit > 100) throw new ApiError(400, 'Limit must be at most 100');
-  if (!Number.isSafeInteger((page - 1) * limit)) throw new ApiError(400, 'Page is too large');
+  const { page, limit } = pagination(req);
   const result = getListingPage(page, limit, {
     categories: category, q, distance, sort, price_min, price_max, type, origin,
   });

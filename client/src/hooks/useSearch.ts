@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from './useAuth';
 
@@ -30,12 +30,17 @@ export function useSearch() {
   const priceError = Number(min) < 0 || Number(max) < 0 ? 'Prices must be zero or greater.'
     : min && max && Number(min) > Number(max) ? 'Minimum price cannot exceed maximum price.' : '';
   const query = filters.toString();
+  const pendingFilters = useRef(filters);
+  useLayoutEffect(() => {
+    pendingFilters.current = new URLSearchParams(query);
+  }, [query]);
 
   function update(name: string, value: string) {
-    const next = new URLSearchParams(filters);
+    const next = new URLSearchParams(pendingFilters.current);
     next.delete('page');
     if (value) next.set(name, value);
     else next.delete(name);
+    pendingFilters.current = next;
     setParams(next, { replace: true });
   }
 
@@ -48,6 +53,9 @@ export function useSearch() {
   return {
     filters, text, page, hasDistance, priceError, update, pageUrl,
     query, waiting: text !== debounced,
-    reset: () => setParams({}, { replace: true }),
+    reset: () => {
+      pendingFilters.current = new URLSearchParams();
+      setParams({}, { replace: true });
+    },
   };
 }

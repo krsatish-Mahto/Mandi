@@ -19,6 +19,8 @@ if (nodeEnv === 'production' && (
 
 const env = {
   NODE_ENV: nodeEnv,
+  ADMIN_USER_IDS: new Set((process.env.ADMIN_USER_IDS ?? '').split(',').map(id => Number(id.trim()))
+    .filter(id => Number.isSafeInteger(id) && id > 0)),
   PORT: Number(process.env.PORT || process.env.SERVER_PORT || 5000),
   JWT_SECRET: jwtSecret ? process.env.JWT_SECRET! : developmentSecret,
   JWT_EXPIRY: process.env.JWT_EXPIRY || '24h',

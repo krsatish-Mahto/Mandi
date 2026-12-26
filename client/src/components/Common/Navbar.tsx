@@ -1,11 +1,15 @@
+import NotificationBell from './NotificationBell';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useConversations } from '../../hooks/useConversations';
 import { useAuth } from '../../hooks/useAuth';
 export default function Navbar() {
+  const { unread } = useConversations();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const onFeed = useLocation().pathname === '/feed';
+  const location = useLocation();
+  const onFeed = location.pathname === '/feed';
   const [searchQuery, setSearchQuery] = useState('');
   const [showUserMenu, setShowUserMenu] = useState(false);
 
@@ -84,8 +88,10 @@ export default function Navbar() {
               className="p-2 text-gray-300 hover:text-green-400 hover:bg-gray-800 rounded-full relative transition-colors"
             >
               <span className="text-xl">💬</span>
-              <span className="absolute top-1 right-1 w-2 h-2 bg-primary rounded-full ring-2 ring-white"></span>
+              {unread > 0 && <span className="absolute top-0 right-0 bg-primary text-white px-1 rounded-full text-xs">{unread}</span>}
             </Link>
+
+            {user && <NotificationBell key={location.key} />}
 
             {/* User Profile or Login */}
             {user ? (

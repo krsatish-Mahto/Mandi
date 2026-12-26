@@ -1,8 +1,10 @@
 import { Link, useLocation } from 'react-router-dom';
+import { useConversations } from '../../hooks/useConversations';
 import { useAuth } from '../../hooks/useAuth';
 
 export default function BottomNav() {
   const location = useLocation();
+  const { unread } = useConversations();
   const { user } = useAuth();
   const pathname = location.pathname;
 
@@ -55,7 +57,7 @@ export default function BottomNav() {
         }`}
       >
         <span className="text-xl leading-none">💬</span>
-        <span className="absolute top-1 right-3 w-2 h-2 bg-primary rounded-full"></span>
+        {unread > 0 && <span className="absolute top-0 right-0 bg-primary text-white px-1 rounded-full text-xs">{unread}</span>}
         <span className="text-[10px] mt-1">Chat</span>
       </Link>
 

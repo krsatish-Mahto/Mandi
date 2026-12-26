@@ -1,6 +1,6 @@
 // Mock data for Mandi Hyperlocal Marketplace
 
-import type { Category, Comment, Conversation, Listing, User, Village } from '../types';
+import type { Category, Comment, Listing, User, Village } from '../types';
 
 export const CATEGORIES: Category[] = [
   { id: 'all', name: 'All Categories', icon: '🌾', count: 28 },
@@ -313,35 +313,6 @@ export const INITIAL_COMMENTS: Record<string, Comment[]> = {
     },
   ],
 };
-
-export const INITIAL_CONVERSATIONS: Conversation[] = [
-  {
-    id: 'conv-1',
-    participant: INITIAL_USERS[0],
-    listing: INITIAL_LISTINGS[0],
-    last_message: 'Sure, I will keep 2 quintals packed for you tomorrow.',
-    last_message_time: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
-    unread: 1,
-    messages: [
-      { id: 'm1', senderId: 'current-user', text: 'Namaste Ramesh ji, regarding the Sharbati wheat listing.', time: '10:15 AM', status: 'seen' },
-      { id: 'm2', senderId: 'u1', text: 'Namaste! Yes, how many quintals do you need?', time: '10:20 AM', status: 'seen' },
-      { id: 'm3', senderId: 'current-user', text: 'Need 2 quintals. Is ₹2,400 okay per quintal?', time: '10:22 AM', status: 'seen' },
-      { id: 'm4', senderId: 'u1', text: 'Sure, I will keep 2 quintals packed for you tomorrow.', time: '10:25 AM', status: 'sent' },
-    ],
-  },
-  {
-    id: 'conv-2',
-    participant: INITIAL_USERS[1],
-    listing: INITIAL_LISTINGS[2],
-    last_message: 'Yes, fresh batch of Desi Bilona Ghee is available.',
-    last_message_time: new Date(Date.now() - 120 * 60 * 1000).toISOString(),
-    unread: 0,
-    messages: [
-      { id: 'm201', senderId: 'current-user', text: 'Hello Sunita ji, is the Gir cow ghee available today?', time: 'Yesterday', status: 'seen' },
-      { id: 'm202', senderId: 'u2', text: 'Yes, fresh batch of Desi Bilona Ghee is available.', time: 'Yesterday', status: 'seen' },
-    ],
-  },
-];
 
 // Helper functions for mock storage
 const STORAGE_KEY_LISTINGS = 'mandi_mock_listings';

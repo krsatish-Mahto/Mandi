@@ -82,7 +82,7 @@ async function assertAvatar(page: Page, expectedUrl: string): Promise<void> {
     .some((image) => image.src === url && image.complete && image.naturalWidth > 0), expectedUrl);
 }
 
-test('complete profile workflow and persistence in a real browser', { timeout: 120_000 }, async (t) => {
+test('complete profile workflow and persistence in a real browser', { timeout: 180_000 }, async (t) => {
   const temp = await mkdtemp(path.join(tmpdir(), 'mandi-profile-e2e-'));
   const apiPort = await reservePort();
   let webPort = await reservePort();
@@ -142,7 +142,7 @@ test('complete profile workflow and persistence in a real browser', { timeout: 1
     assert.equal((await currentUser(page, apiUrl)).profile_complete, false);
 
     // Every private marketplace route must require a completed profile.
-    for (const route of ['/feed', '/create-listing', '/chat', '/profile', '/profile/edit', '/listings/example']) {
+    for (const route of ['/feed', '/create-listing', '/chat', '/notifications', '/profile', '/profile/edit', '/listings/example']) {
       await page.goto(webUrl + route);
       await page.waitForURL(`${webUrl}/profile/setup`);
       await page.getByRole('heading', { name: 'Complete your profile' }).waitFor();
@@ -292,6 +292,115 @@ test('complete profile workflow and persistence in a real browser', { timeout: 1
     assert.equal((await buyer.request.put(listingUrl, { headers: buyerHeaders, data: { status: 'sold' } })).status(), 403);
     assert.equal((await buyer.request.delete(listingUrl, { headers: buyerHeaders })).status(), 403);
 
+    const interest = buyer.getByRole('button', { name: /Interested/ });
+    await buyer.setViewportSize({ width: 390, height: 844 });
+    await interest.waitFor();
+    assert.ok(await interest.evaluate(button => button.getBoundingClientRect().right <= window.innerWidth));
+    await buyer.getByRole('button', { name: /Like/ }).click();
+    await buyer.locator('button[aria-pressed="true"]').filter({ hasText: 'Like' }).waitFor();
+    await buyer.setViewportSize({ width: 1280, height: 860 });
+    const liveBell = page.getByRole('button', { name: /Notifications, 0 unread/ });
+    await liveBell.click();
+    const livePanel = page.getByRole('region', { name: 'Recent notifications' });
+    await livePanel.getByText('No notifications yet.').waitFor();
+    await interest.click();
+    await livePanel.getByText(/is interested in/).waitFor();
+    await page.getByRole('status').filter({ hasText: 'is interested in' }).waitFor();
+    await page.getByRole('button', { name: /Notifications, 1 unread/ }).waitFor();
+    await page.keyboard.press('Escape');
+    await livePanel.waitFor({ state: 'detached' });
+    await buyer.locator('button[aria-pressed="true"]').filter({ hasText: 'Interested' }).waitFor();
+    const field = buyer.getByLabel('Public comment');
+    await buyer.route('**/api/listings/*/comments', route => route.request().method() === 'POST'
+      ? route.fulfill({ status: 400, json: { message: 'Test rejection' } })
+      : route.continue(), { times: 1 });
+    await field.fill('Rejected comment');
+    await buyer.getByRole('button', { name: 'Post comment' }).click();
+    await buyer.getByText('Test rejection').waitFor();
+    assert.equal(await field.inputValue(), 'Rejected comment');
+    assert.equal(await buyer.getByRole('article').filter({ hasText: 'Rejected comment' }).count(), 0);
+    await field.fill('Can you deliver?');
+    await buyer.getByText('16/500', { exact: true }).waitFor();
+    await buyer.getByRole('button', { name: 'Post comment' }).click();
+    await buyer.getByRole('article').getByText('Can you deliver?', { exact: true }).waitFor();
+    await buyer.getByText('0/500', { exact: true }).waitFor();
+    await buyer.reload();
+    await buyer.getByText('Can you deliver?', { exact: true }).waitFor();
+    await buyer.locator('button[aria-pressed="true"]').filter({ hasText: 'Interested' }).waitFor();
+    await page.goto(detailUrl);
+    await page.getByText('Can you deliver?', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Delete comment' }).count(), 0);
+    await page.getByRole('button', { name: 'Reply', exact: true }).click();
+    const reply = page.getByLabel('Reply', { exact: true });
+    await reply.waitFor();
+    assert.equal(await reply.inputValue(), '@Buyer ');
+    await reply.fill('@Buyer Yes, tomorrow.');
+    await page.getByRole('button', { name: 'Post reply' }).click();
+    await page.getByText('Public comments (2)').waitFor();
+    await buyer.reload();
+    await buyer.getByText('@Buyer Yes, tomorrow.').waitFor();
+    await buyer.getByRole('button', { name: 'Delete comment' }).click();
+    await buyer.getByText('Comment deleted', { exact: true }).waitFor();
+    await buyer.getByText('@Buyer Yes, tomorrow.').waitFor();
+    const unmarked = buyer.waitForResponse(response => response.url().endsWith('/interested') && response.request().method() === 'DELETE');
+    await interest.click();
+    assert.equal((await unmarked).status(), 200);
+    await buyer.locator('button[aria-pressed="false"]').filter({ hasText: 'Interested' }).waitFor();
+    await buyer.reload();
+    await buyer.locator('button[aria-pressed="false"]').filter({ hasText: 'Interested' }).waitFor();
+    await page.reload();
+    await page.getByRole('button', { name: 'Delete comment' }).click();
+    await page.getByText('No comments yet.').waitFor();
+    t.diagnostic('Two-account comments, replies, deletion and interest persistence passed.');
+
+    await buyer.getByRole('button', { name: /Direct Chat/ }).click();
+    await buyer.waitForURL(/\/chat\/\d+$/);
+    const chatUrl = buyer.url();
+    const message = buyer.getByLabel('Message', { exact: true });
+    await message.fill('Can I collect this tomorrow?');
+    await buyer.getByRole('button', { name: 'Send', exact: true }).click();
+    await buyer.locator('[aria-label="Sent"]').waitFor();
+    const bell = page.getByRole('button', { name: /Notifications, 3 unread/ });
+    await bell.click();
+    const recent = page.getByRole('region', { name: 'Recent notifications' });
+    await recent.getByText(/New message from Buyer/).waitFor();
+    await recent.getByText(/commented on/).waitFor();
+    await recent.getByText(/is interested in/).waitFor();
+    await recent.getByRole('link', { name: 'View all' }).click();
+    await page.getByLabel('Notification type').selectOption('new_message');
+    await page.getByRole('article').filter({ hasText: 'is interested in' }).waitFor({ state: 'detached' });
+    const alert = page.getByRole('article').filter({ hasText: 'New message from Buyer' });
+    await alert.getByRole('button', { name: 'Mark read' }).click();
+    await page.getByRole('button', { name: /Notifications, 2 unread/ }).waitFor();
+    await page.reload();
+    await alert.getByRole('button', { name: 'Mark unread' }).click();
+    await bell.waitFor();
+    await alert.getByRole('button', { name: 'Delete notification' }).click();
+    await alert.waitFor({ state: 'detached' });
+    await page.getByRole('button', { name: /Notifications, 2 unread/ }).waitFor();
+    t.diagnostic('Notification previews, read state, unread counts and deletion passed.');
+    await page.goto(webUrl + '/chat');
+    await page.getByText('Can I collect this tomorrow?', { exact: true }).waitFor();
+    await page.getByRole('link', { name: /Can I collect this tomorrow/ }).click();
+    await page.waitForURL(chatUrl);
+    await page.getByRole('log').getByText('Can I collect this tomorrow?').waitFor();
+    await buyer.locator('[aria-label="Seen"]').waitFor();
+    await page.getByLabel('Message', { exact: true }).fill('Yes, after 10 am.');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await buyer.getByRole('log').getByText('Yes, after 10 am.').waitFor();
+    await page.locator('[aria-label="Seen"]').waitFor();
+    await buyer.reload();
+    await buyer.getByRole('log').getByText('Yes, after 10 am.').waitFor();
+    await buyer.getByRole('log').getByText('Can I collect this tomorrow?').waitFor();
+    await page.getByRole('link', { name: 'Back', exact: true }).click();
+    await page.getByRole('button', { name: 'Delete', exact: true }).waitFor();
+    page.once('dialog', dialog => dialog.accept());
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await page.getByText(/No conversations yet/).waitFor();
+    await buyer.reload();
+    await buyer.getByRole('log').getByText('Yes, after 10 am.').waitFor();
+    t.diagnostic('Two-account chat, seen receipts, history and per-user deletion passed.');
+
     await page.goto(webUrl + '/my-listings');
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     const modal = page.getByRole('dialog');
@@ -308,7 +417,7 @@ test('complete profile workflow and persistence in a real browser', { timeout: 1
     await modal.locator('[name=status]').selectOption('active');
     await modal.getByRole('button', { name: 'Update' }).click();
     await page.getByText('active', { exact: true }).waitFor();
-    await buyer.reload();
+    await buyer.goto(detailUrl);
     await buyer.getByRole('heading', { name: 'Edited vegetables' }).waitFor();
 
     for (let i = 0; i < 12; i++) {
@@ -342,7 +451,8 @@ test('complete profile workflow and persistence in a real browser', { timeout: 1
     await filters.getByLabel('Maximum price').fill('13');
     await buyer.getByRole('heading', { name: 'Listings (3)' }).waitFor();
     await filters.getByLabel('Sort listings').selectOption('nearest');
-    await buyer.getByRole('heading', { name: 'Seeds 1', exact: true }).waitFor();
+    await buyer.waitForFunction(() => Array.from(document.querySelectorAll('h3'))
+      .find(heading => heading.textContent?.startsWith('Seeds '))?.textContent === 'Seeds 1');
     assert.equal(await buyer.locator('h3').filter({ hasText: /^Seeds / }).first().textContent(), 'Seeds 1');
     await filters.getByRole('button', { name: 'Reset filters' }).click();
     await query.fill('Organic millet');

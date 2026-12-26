@@ -259,8 +259,8 @@ Client (React)                  Server (Node.js/Socket.io)
 | `join_conversation` | Client → Server | `{ conversation_id }` | Subscribe to chat room |
 | `send_message` | Client → Server | `{ conversation_id, content }` | Send new message |
 | `new_message` | Server → Client | `{ id, sender_id, content, timestamp }` | Receive new message |
-| `message_sent` | Server → Client | `{ msg_id, timestamp }` | Confirm message delivery |
-| `mark_as_seen` | Client → Server | `{ message_ids[] }` | Mark messages as seen |
+| `message_sent` | Server → Client | Stored message | Confirm message delivery |
+| `mark_as_seen` | Client → Server | `{ conversation_id, message_ids? }` | Mark received messages as seen |
 | `message_seen` | Server → Client | `{ message_ids[], seen_at }` | Broadcast seen status |
 | `leave_conversation` | Client → Server | `{ conversation_id }` | Unsubscribe from room |
 
@@ -321,6 +321,29 @@ GET /api/listings/search
   Price bounds and distance in km are inclusive. Distance and nearest sorting require a signed-in profile with coordinates.
   Sort values are recent, nearest, price_asc and price_desc. Missing distances and prices sort last.
   Filtering precedes pagination. Each row includes distance (km or null) and comments_count.
+
+GET /api/listings/:id/comments
+  Query: { page?, limit? }
+  Returns newest threads first, total threads and count of live comments including replies.
+  Deleted parents with live replies retain a placeholder with null author, user_id and content.
+
+GET /api/comments/:id/replies
+  Query: { page?, limit? }
+  Returns one level of replies, oldest first.
+
+POST /api/listings/:id/comments
+POST /api/comments/:id/replies
+  Authentication required. Body: { content } trimmed to 1–500 characters.
+  New comments and replies require an active listing.
+
+DELETE /api/comments/:id
+  Soft deletion by the author or an administrator listed in ADMIN_USER_IDS.
+
+GET /api/listings/:id/interested
+  Returns count, users (id and full_name) and interested for the authenticated viewer.
+POST /api/listings/:id/interested
+DELETE /api/listings/:id/interested
+  Authenticated, idempotent changes. Only non-owners can mark interest on active listings.
 
 GET /api/listings/:id
   Response: { success, message, data: { listing } }
@@ -386,24 +409,39 @@ Images are served at relative `/uploads/` URLs. The frontend `resolveImageUrl` h
 
 ### Conversations & Messages
 
+All routes require authentication. Only the two participants can access a conversation or join its socket room. Messages are stored before broadcasting. A shared request ID prevents duplicates when a socket send falls back to HTTP.
+
 ```
 GET /api/conversations
   Headers: { Authorization: Bearer <token> }
-  Response: { conversations[] }
+  Response: { conversations[], total, page, limit }
+
+GET /api/conversations/:id
+  Response: { conversation, messages[], total, page, limit, has_more }
 
 GET /api/conversations/:id/messages
-  Query: { page, limit }
-  Response: { messages[], total }
+  Query: { page, limit, before? }
+  Response: { messages[], total, page, limit, has_more }
+  Newest first. Use the oldest displayed message ID as before to load earlier messages.
+
+POST /api/conversations/:id/send-message
+  Body: { content, request_id? }
+  Response: { message }
 
 POST /api/conversations/:id/mark-seen
   Headers: { Authorization: Bearer <token> }
-  Body: { message_ids[] }
-  Response: { success }
+  Body: { message_ids? }
+  Response: { conversation_id, message_ids, seen_at }
 
-GET /api/conversations/listing/:listing_id
+POST /api/conversations/listing/:listing_id
   Headers: { Authorization: Bearer <token> }
   Response: { conversation }
+
+DELETE /api/conversations/:id
+  Hides history through the latest message for the requester only.
 ```
+
+Inactive, sold, expired and deleted listings have read-only conversations. A new message after per-user deletion makes the conversation visible again without restoring hidden history.
 
 ---
 

@@ -121,27 +121,41 @@ export interface Comment {
   reply: string | null;
 }
 
-export type MessageStatus = 'sent' | 'delivered' | 'seen';
-
 export interface Message {
-  id: string;
-  senderId: string;
-  text: string;
-  time: string;
-  status: MessageStatus;
+  id: number;
+  conversation_id: number;
+  sender_id: number;
+  receiver_id: number;
+  content: string;
+  created_at: string;
+  is_seen: boolean;
+  seen_at: string | null;
 }
 
 export interface Conversation {
-  id: string;
-  participant: User;
-  listing: Listing;
-  last_message: string;
-  last_message_time: string;
+  id: number;
+  participant_id: number;
+  participant_name: string;
+  participant_avatar: string | null;
+  listing_id: number;
+  listing_title: string;
+  archived: boolean;
+  online: boolean;
+  last_message_at: string | null;
+  last_message_content: string | null;
   unread: number;
-  messages: Message[];
 }
 
 export interface GeoLocation {
   latitude: number;
   longitude: number;
+}
+
+export interface NotificationItem {
+  id: number;
+  type: 'new_comment' | 'comment_reply' | 'new_interest' | 'new_message' | 'listing_expired';
+  related_id: number | null;
+  message: string;
+  is_read: 0 | 1;
+  created_at: string;
 }

@@ -1,6 +1,7 @@
 import type { Server as HttpServer } from 'node:http';
 import { Server } from 'socket.io';
 import { tokenHash, verifyToken } from '../services/jwt.js';
+import { registerChatHandlers } from './chatHandlers.js';
 import { setNotificationIo } from '../services/notifications.js';
 
 let socketServer: Server | undefined;
@@ -44,7 +45,6 @@ export function initializeSocket(server: HttpServer, origins: string[]): void {
     };
     socket.on('disconnect', () => clearTimeout(expiryTimer));
     expireSession();
-    socket.on('join_conversation', (p: { conversation_id: string | number }) => socket.join(`conversation:${p.conversation_id}`));
-    socket.on('leave_conversation', (p: { conversation_id: string | number }) => socket.leave(`conversation:${p.conversation_id}`));
+    registerChatHandlers(io, socket);
   });
 }

@@ -3,6 +3,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import sharp from 'sharp';
+import { io } from 'socket.io-client';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -35,7 +36,7 @@ test('listing API pagination, profile requirement, ownership and lifecycle', asy
 
   try {
     server = spawn(process.execPath, ['dist/index.js'], {
-      env: { ...process.env, PORT: String(address.port), DB_PATH: dbPath, UPLOAD_DIR: path.join(directory, 'uploads'), JWT_SECRET: 'listing-api-integration-test-secret', NODE_ENV: 'development' },
+      env: { ...process.env, ADMIN_USER_IDS: '3', PORT: String(address.port), DB_PATH: dbPath, UPLOAD_DIR: path.join(directory, 'uploads'), JWT_SECRET: 'listing-api-integration-test-secret', NODE_ENV: 'development' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
@@ -215,6 +216,161 @@ test('listing API pagination, profile requirement, ownership and lifecycle', asy
       assert.equal((await search('q=demo%20village')).total, 4);
       assert.equal((await search('q=%25')).total, 0);
       assert.equal((await request('/listings/search?q=tomato&limit=1')).body.data.total, 3);
+
+      const thread = route + '/comments';
+      const interest = route + '/interested';
+      const question = { content: 'Can you deliver?' };
+      assert.equal((await request(thread)).status, 404);
+      assert.equal((await request(interest)).status, 404);
+      const active = '/listings/' + nearest.listings[0].id;
+      const comments = active + '/comments';
+      const interested = active + '/interested';
+      assert.equal((await request(comments, 'POST', question)).status, 401);
+      for (const content of [' ', 'x'.repeat(501)]) {
+        assert.equal((await request(comments, 'POST', { content }, other.token)).status, 400);
+      }
+      const createdComment = await request(comments, 'POST', question, other.token);
+      assert.equal(createdComment.status, 201);
+      const parent = createdComment.body.data.comment;
+      const parentRoute = '/comments/' + parent.id;
+      const replies = parentRoute + '/replies';
+      const reply = await request(replies, 'POST', { content: 'Yes' }, owner.token);
+      assert.equal(reply.status, 201);
+      assert.equal(reply.body.data.comment.parent_comment_id, parent.id);
+      const replyRoute = '/comments/' + reply.body.data.comment.id;
+      assert.equal((await request(replyRoute + '/replies', 'POST', question, other.token)).status, 400);
+      assert.equal((await request(parentRoute, 'DELETE', undefined, owner.token)).status, 403);
+      assert.equal((await request(comments + '?limit=1')).body.data.comments[0].reply_count, 1);
+      assert.equal((await request(replies)).body.data.comments[0].content, 'Yes');
+      assert.equal((await request(comments, 'POST', { content: 'a'.repeat(500) }, owner.token)).status, 201);
+      assert.equal((await request(comments + '?limit=1&page=2')).body.data.comments[0].id, parent.id);
+      assert.equal((await request(comments + '?limit=0')).status, 400);
+      assert.equal((await request(interested, 'POST', undefined, owner.token)).status, 400);
+      for (let i = 0; i < 2; i++) {
+        assert.equal((await request(interested, 'POST', undefined, other.token)).body.data.count, 1);
+      }
+      const interestData = (await request(interested, 'GET', undefined, other.token)).body.data;
+      assert.equal(interestData.interested, true);
+      assert.deepEqual(interestData.users, [{ id: other.user.id, full_name: 'Mandi Member' }]);
+      assert.equal((await request(interested, 'DELETE', undefined, other.token)).body.data.count, 0);
+      const notifications = database.prepare('SELECT user_id, type, related_id FROM notifications ORDER BY id').all();
+      assert.deepEqual(notifications.map(row => [row.user_id, row.type, row.related_id]), [
+        [other.user.id, 'listing_expired', otherListing.id],
+        [owner.user.id, 'new_comment', parent.listing_id],
+        [other.user.id, 'comment_reply', parent.listing_id],
+        [owner.user.id, 'new_interest', parent.listing_id],
+      ]);
+      const inbox = '/notifications';
+      assert.equal((await request(inbox)).status, 401);
+      const filtered = await request(inbox + '?type=new_interest', 'GET', undefined, owner.token);
+      assert.equal(filtered.body.data.total, 1);
+      assert.equal(filtered.body.data.notifications[0].type, 'new_interest');
+      assert.equal((await request(inbox + '?type=invalid', 'GET', undefined, owner.token)).status, 400);
+      const firstPage = (await request(inbox + '?limit=1', 'GET', undefined, owner.token)).body.data;
+      assert.equal(firstPage.total, 2);
+      assert.equal(firstPage.notifications[0].type, 'new_interest');
+      const secondPage = (await request(inbox + '?limit=1&page=2', 'GET', undefined, owner.token)).body.data;
+      assert.equal(secondPage.notifications[0].type, 'new_comment');
+      const item = inbox + '/' + firstPage.notifications[0].id;
+      assert.equal((await request(item + '/read', 'POST', {}, other.token)).status, 404);
+      assert.equal((await request(item, 'DELETE', undefined, other.token)).status, 404);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const read = await request(item + '/read', 'POST', {}, owner.token);
+        assert.equal(read.body.data.notification.is_read, 1);
+      }
+      assert.equal((await request(inbox + '/count', 'GET', undefined, owner.token)).body.data.count, 1);
+      assert.equal((await request(item, 'DELETE', undefined, owner.token)).status, 200);
+      assert.equal((await request(inbox, 'GET', undefined, owner.token)).body.data.total, 1);
+      assert.equal((await request(parentRoute, 'DELETE', undefined, other.token)).status, 200);
+      const deleted = (await request(comments + '?limit=1&page=2')).body.data.comments[0];
+      assert.equal(deleted.content, null);
+      assert.equal(deleted.author, null);
+      assert.equal((await request(replies)).body.data.total, 1);
+      assert.equal((await request(replyRoute, 'DELETE', undefined, owner.token)).status, 200);
+      assert.equal((await request(comments)).body.data.total, 1);
+      const moderator = await request('/auth/register', 'POST', { email: 'moderator@example.test', password: 'test1234' });
+      const lastComment = (await request(comments)).body.data.comments[0];
+      assert.equal((await request('/comments/' + lastComment.id, 'DELETE', undefined, moderator.body.data.token)).status, 200);
+      assert.equal((await request(comments)).body.data.total, 0);
+      const buyerToken = other.token;
+      const sellerToken = owner.token;
+      const strangerToken = moderator.body.data.token;
+      const start = '/conversations/listing/' + nearest.listings[0].id;
+      const open = await request(start, 'POST', {}, buyerToken);
+      assert.equal(open.status, 200);
+      const id = open.body.data.conversation.id;
+      const chat = '/conversations/' + id;
+      assert.equal((await request(start, 'POST', {}, buyerToken)).body.data.conversation.id, id);
+      assert.equal((await request(start, 'POST', {}, sellerToken)).status, 400);
+      assert.equal((await request(chat)).status, 401);
+      for (const path of [chat, chat + '/messages']) {
+        assert.equal((await request(path, 'GET', undefined, strangerToken)).status, 404);
+      }
+      assert.equal((await request(chat, 'DELETE', undefined, strangerToken)).status, 404);
+      assert.equal((await request(chat + '/send-message', 'POST', { content: ' ' }, buyerToken)).status, 400);
+      assert.equal((await request(chat + '/send-message', 'POST', { content: 'x'.repeat(2001) }, buyerToken)).status, 400);
+      const sockets = [buyerToken, sellerToken, strangerToken].map(token =>
+        io(base.slice(0, -4), { auth: { token }, reconnection: false }));
+      const [buyer, seller, stranger] = sockets;
+      const receive = (socket, event) => once(socket, event, { signal: AbortSignal.timeout(5000) });
+      try {
+        await Promise.all(sockets.map(socket => receive(socket, 'connect')));
+        const join = { conversation_id: id };
+        assert.equal((await stranger.timeout(5000).emitWithAck('join_conversation', join)).success, false);
+        assert.equal((await stranger.timeout(5000).emitWithAck('send_message', { ...join, content: 'not allowed' })).success, false);
+        assert.equal((await buyer.timeout(5000).emitWithAck('join_conversation', join)).data.online, true);
+        await seller.timeout(5000).emitWithAck('join_conversation', join);
+        const notice = receive(seller, 'new_notification');
+        const count = receive(seller, 'notification_count_update');
+        const received = receive(seller, 'new_message');
+        const sent = receive(buyer, 'message_sent');
+        const body = { content: 'Is this available?', request_id: crypto.randomUUID() };
+        const result = await buyer.timeout(5000).emitWithAck('send_message', { ...join, ...body });
+        const message = result.data;
+        assert.equal((await received)[0].id, message.id);
+        assert.equal((await sent)[0].id, message.id);
+        const alert = (await notice)[0];
+        assert.equal(alert.type, 'new_message');
+        assert.equal(alert.related_id, id);
+        const unread = (await count)[0].count;
+        const readEvent = receive(seller, 'notification_read');
+        const updatedCount = receive(seller, 'notification_count_update');
+        await request('/notifications/' + alert.id + '/read', 'POST', {}, sellerToken);
+        assert.equal((await readEvent)[0].id, alert.id);
+        assert.equal((await updatedCount)[0].count, unread - 1);
+        assert.equal((await request(chat + '/send-message', 'POST', body, buyerToken)).body.data.message.id, message.id);
+        assert.equal((await request(chat, 'GET', undefined, sellerToken)).body.data.total, 1);
+        const inbox = (await request('/conversations', 'GET', undefined, sellerToken)).body.data;
+        assert.equal(inbox.conversations[0].unread, 1);
+        assert.equal(inbox.conversations[0].last_message_content, body.content);
+        assert.equal((await request(chat + '/mark-seen', 'POST', {}, buyerToken)).body.data.message_ids.length, 0);
+        const seen = receive(buyer, 'message_seen');
+        await seller.timeout(5000).emitWithAck('mark_as_seen', { ...join, message_ids: [message.id] });
+        assert.deepEqual((await seen)[0].message_ids, [message.id]);
+        assert.equal((await request(chat, 'GET', undefined, buyerToken)).body.data.messages[0].is_seen, true);
+        const offline = receive(buyer, 'presence');
+        seller.disconnect();
+        assert.equal((await offline)[0].online, false);
+        await request(chat + '/send-message', 'POST', { content: 'Offline delivery' }, buyerToken);
+        const history = (await request(chat + '/messages?limit=1', 'GET', undefined, sellerToken)).body.data;
+        assert.equal(history.messages[0].content, 'Offline delivery');
+        assert.equal(history.has_more, true);
+        const earlier = await request(chat + '/messages?limit=1&before=' + history.messages[0].id, 'GET', undefined, sellerToken);
+        assert.equal(earlier.body.data.messages[0].id, message.id);
+        assert.equal((await request(chat, 'DELETE', undefined, buyerToken)).status, 200);
+        assert.equal((await request('/conversations', 'GET', undefined, buyerToken)).body.data.total, 0);
+        assert.equal((await request(chat, 'GET', undefined, buyerToken)).body.data.total, 0);
+        assert.equal((await request(chat, 'GET', undefined, sellerToken)).body.data.total, 2);
+        await request(chat + '/send-message', 'POST', { content: 'Yes' }, sellerToken);
+        assert.equal((await request(chat, 'GET', undefined, buyerToken)).body.data.total, 1);
+      } finally {
+        sockets.forEach(socket => socket.disconnect());
+      }
+      assert.equal((await request(active, 'DELETE', undefined, owner.token)).status, 200);
+      assert.equal((await request(chat, 'GET', undefined, sellerToken)).body.data.conversation.archived, true);
+      assert.equal((await request(chat + '/send-message', 'POST', { content: 'Closed' }, buyerToken)).status, 400);
+      assert.equal((await request(comments)).status, 404);
+      assert.equal((await request(interested)).status, 404);
     } finally {
       database.close();
     }
